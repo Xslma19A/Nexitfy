@@ -65,41 +65,86 @@ function Get-Spicetify {
   [CmdletBinding()]
   param ()
   begin {
-    if ($env:PROCESSOR_ARCHITECTURE -eq 'AMD64') {
-      $architecture = 'x64'
+    $processorArchitecture = $env:PROCESSOR_ARCHITEW6432
+    if (-not $processorArchitecture) { $processorArchitecture = $env:PROCESSOR_ARCHITECTURE }
+
+    switch ($processorArchitecture) {
+      'AMD64' { $architecture = 'x64' }
+      'ARM64' { $architecture = 'arm64' }
+      default { $architecture = 'x32' }
     }
-    elseif ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
-      $architecture = 'arm64'
-    }
-    else {
-      $architecture = 'x32'
-    }
+
     if ($v) {
       if ($v -match '^\d+\.\d+\.\d+$') {
         $targetVersion = $v
       }
       else {
-        Write-Warning -Message "You have specified an invalid spicetify version: $v `nThe version must be in the following format: 1.2.3"
-        Pause
-        exit
+        throw "Invalid Nexitfy version: $v. Expected format: 1.2.3"
       }
     }
     else {
       Write-Host -Object 'Fetching the latest Nexitfy version...' -NoNewline
       $latestRelease = Invoke-RestMethod -Uri 'https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest'
-      $targetVersion = $latestRelease.tag_name -replace 'v', ''
+      if ($latestRelease.tag_name -notmatch '^v(\d+\.\d+\.\d+)$') {
+        throw 'GitHub returned an invalid Nexitfy release tag.'
+      }
+      $targetVersion = $Matches[1]
       Write-Success
     }
-    $archivePath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "nexitfy.zip")
+
+    $archivePath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "nexitfy-$([guid]::NewGuid().ToString('N')).zip")
+    $checksumPath = "$archivePath.SHA256SUMS"
   }
   process {
     Write-Host -Object "Downloading Nexitfy v$targetVersion..." -NoNewline
-    $Parameters = @{
-      Uri            = "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/nexitfy-$targetVersion-windows-$architecture.zip"
-      UseBasicParsing = $true
-      OutFile        = $archivePath
+    $assetName = "nexitfy-$targetVersion-windows-$architecture.zip"
+    $assetUri = "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/$assetName"
+    Invoke-WebRequest -Uri $assetUri -UseBasicParsing -OutFile $archivePath
+    Invoke-WebRequest -Uri "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
+
+    $checksumPattern = '^\s*([0-9a-fA-F]{64})\s+\*?' + [regex]::Escape($assetName) + '\s*$'
+    $checksumEntry = Get-Content -LiteralPath $checksumPath | Where-Object {
+      $_ -match $checksumPattern
+    } | Select-Object -First 1
+    if (-not $checksumEntry) {
+      Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
+      throw "SHA256 checksum for $assetName was not found in the release."
     }
-    Invoke-WebRequest @Parameters
+
+    $expectedHash = [regex]::Match($checksumEntry, $checksumPattern).Groups[1].Value
+    $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
+    if (-not [string]::Equals($expectedHash, $actualHash, [StringComparison]::OrdinalIgnoreCase)) {
+      Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
+      throw "SHA256 verification failed for $assetName. The archive will not be installed."
+    }
+    if ((Get-Item -LiteralPath $archivePath).Length -gt 100MB) {
+      Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
+      throw 'Nexitfy release archive exceeds the 100 MiB safety limit.'
+    }
+
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
+    try {
+      $hasExecutable = $false
+      foreach ($entry in $zip.Entries) {
+        $entryName = $entry.FullName.Replace('', '/')
+        if ($entryName.StartsWith('/') -or $entryName -match '(^|/)\.\.(/|$)' -or $entryName -match '^[A-Za-z]:') {
+          throw "Nexitfy archive contains an unsafe path: $($entry.FullName)"
+        }
+        $unixMode = ($entry.ExternalAttributes -shr 16) -band 0xF000
+        if ($unixMode -eq 0xA000) {
+          throw "Nexitfy archive contains a symbolic link: $($entry.FullName)"
+        }
+        if ($entryName -eq 'nexitfy.exe') { $hasExecutable = $true }
+      }
+      if (-not $hasExecutable) {
+        throw 'Nexitfy archive does not contain nexitfy.exe.'
+      }
+    } finally {
+      $zip.Dispose()
+    }
+
+    Remove-Item -LiteralPath $checksumPath -Force
     Write-Success
   }
   end {
@@ -138,13 +183,66 @@ function Install-Spicetify {
   }
   process {
     $archivePath = Get-Spicetify
-    Write-Host -Object 'Extracting Nexitfy...' -NoNewline
-    Expand-Archive -Path $archivePath -DestinationPath $spicetifyFolderPath -Force
-    Write-Success
-    Add-SpicetifyToPath
+    $stagingPath = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-stage-$([guid]::NewGuid().ToString('N'))"
+    $newExePath = Join-Path $spicetifyFolderPath 'nexitfy.exe.new'
+    $oldExePath = Join-Path $spicetifyFolderPath 'nexitfy.exe.old'
+    $newCssPath = Join-Path $spicetifyFolderPath 'css-map.json.new'
+    $oldCssPath = Join-Path $spicetifyFolderPath 'css-map.json.old'
+
+    try {
+      New-Item -Path $stagingPath -ItemType Directory -Force | Out-Null
+      Expand-Archive -LiteralPath $archivePath -DestinationPath $stagingPath -Force
+      $stagedExePath = Join-Path $stagingPath 'nexitfy.exe'
+      $stagedCssPath = Join-Path $stagingPath 'css-map.json'
+      if (-not (Test-Path -LiteralPath $stagedExePath -PathType Leaf)) {
+        throw 'Verified Nexitfy archive did not extract a regular nexitfy.exe file.'
+      }
+
+      New-Item -Path $spicetifyFolderPath -ItemType Directory -Force | Out-Null
+      Copy-Item -LiteralPath $stagedExePath -Destination $newExePath -Force
+      if (Test-Path -LiteralPath $stagedCssPath -PathType Leaf) {
+        Copy-Item -LiteralPath $stagedCssPath -Destination $newCssPath -Force
+      }
+
+      Remove-Item -LiteralPath $oldExePath, $oldCssPath -Force -ErrorAction SilentlyContinue
+      if (Test-Path -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe')) {
+        Move-Item -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Destination $oldExePath -Force
+      }
+      try {
+        Move-Item -LiteralPath $newExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
+      } catch {
+        if (Test-Path -LiteralPath $oldExePath) {
+          Move-Item -LiteralPath $oldExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
+        }
+        throw
+      }
+
+      if (Test-Path -LiteralPath $newCssPath) {
+        if (Test-Path -LiteralPath (Join-Path $spicetifyFolderPath 'css-map.json')) {
+          Move-Item -LiteralPath (Join-Path $spicetifyFolderPath 'css-map.json') -Destination $oldCssPath -Force
+        }
+        try {
+          Move-Item -LiteralPath $newCssPath -Destination (Join-Path $spicetifyFolderPath 'css-map.json') -Force
+        } catch {
+          Remove-Item -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force -ErrorAction SilentlyContinue
+          if (Test-Path -LiteralPath $oldExePath) {
+            Move-Item -LiteralPath $oldExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
+          }
+          if (Test-Path -LiteralPath $oldCssPath) {
+            Move-Item -LiteralPath $oldCssPath -Destination (Join-Path $spicetifyFolderPath 'css-map.json') -Force
+          }
+          throw
+        }
+      }
+
+      Remove-Item -LiteralPath $oldExePath, $oldCssPath -Force -ErrorAction SilentlyContinue
+      Add-SpicetifyToPath
+      Write-Success
+    } finally {
+      Remove-Item -LiteralPath $archivePath, $stagingPath, $newExePath, $newCssPath -Recurse -Force -ErrorAction SilentlyContinue
+    }
   }
   end {
-    Remove-Item -Path $archivePath -Force -ErrorAction 'SilentlyContinue'
     Write-Host -Object 'Nexitfy was successfully installed!' -ForegroundColor 'Green'
   }
 }
@@ -237,7 +335,13 @@ else {
     Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.ps1'
     UseBasicParsing = $true
   }
-  Invoke-WebRequest @Parameters | Invoke-Expression
+  $marketInstallerPath = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-marketplace-install-$([guid]::NewGuid().ToString('N')).ps1"
+  try {
+    Invoke-WebRequest -Uri $Parameters.Uri -UseBasicParsing -OutFile $marketInstallerPath
+    & $marketInstallerPath
+  } finally {
+    Remove-Item -LiteralPath $marketInstallerPath -Force -ErrorAction SilentlyContinue
+  }
 }
 #endregion Marketplace
 #endregion Main

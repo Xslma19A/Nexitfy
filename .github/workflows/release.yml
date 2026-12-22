@@ -8,27 +8,61 @@ permissions:
   contents: write
 
 jobs:
-  windows-release:
-    runs-on: windows-latest
+  release:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: CLI/source/go.mod
           cache-dependency-path: CLI/source/go.sum
-      - name: Build Nexitfy CLI
+
+      - name: Build CLI release archives
         working-directory: CLI/source
-        shell: pwsh
+        shell: bash
         run: |
-          $version = "${{ github.ref_name }}".TrimStart('v')
-          go build -ldflags "-X main.version=$version" -o nexitfy.exe .
-          Compress-Archive -Path nexitfy.exe,css-map.json -DestinationPath "nexitfy-$version-windows-x64.zip"
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+
+          build_target() {
+            local goos="$1"
+            local goarch="$2"
+            local platform="$3"
+            local arch_label="$4"
+            local extension="$5"
+            local binary="nexitfy"
+            local staging
+            staging="$(mktemp -d)"
+            if [ "$goos" = "windows" ]; then binary="nexitfy.exe"; fi
+
+            echo "Building $goos/$goarch"
+            GOOS="$goos" GOARCH="$goarch" go build -ldflags "-X main.version=$version" -o "$staging/$binary" .
+            cp css-map.json "$staging/css-map.json"
+
+            local archive="nexitfy-$version-$platform-$arch_label.$extension"
+            if [ "$extension" = "zip" ]; then
+              (cd "$staging" && zip -q "$GITHUB_WORKSPACE/release-assets/$archive" "$binary" css-map.json)
+            else
+              tar -czf "$GITHUB_WORKSPACE/release-assets/$archive" -C "$staging" "$binary" css-map.json
+            fi
+            rm -rf "$staging"
+          }
+
+          build_target windows amd64 windows x64 zip
+          build_target windows 386 windows x32 zip
+          build_target windows arm64 windows arm64 zip
+          build_target linux amd64 linux amd64 tar.gz
+          build_target linux arm64 linux arm64 tar.gz
+          build_target darwin amd64 darwin amd64 tar.gz
+          build_target darwin arm64 darwin arm64 tar.gz
+
       - uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 11.9.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: Marketplace/source/pnpm-lock.yaml
       - name: Build Marketplace
@@ -36,16 +70,19 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm build:local
-      - name: Package Marketplace
-        shell: pwsh
+      - name: Package Marketplace and create checksums
+        shell: bash
         run: |
-          $staging = "Marketplace/source/marketplace-dist"
-          New-Item -ItemType Directory -Force -Path $staging | Out-Null
-          Copy-Item -Path "Marketplace/source/dist/*" -Destination $staging -Recurse -Force
-          Compress-Archive -Path $staging -DestinationPath "Marketplace/source/marketplace.zip" -Force
-          Remove-Item -Path $staging -Recurse -Force
+          set -euo pipefail
+          mkdir -p release-assets/marketplace-dist
+          cp -R Marketplace/source/dist/. release-assets/marketplace-dist/
+          (cd release-assets && zip -qr marketplace.zip marketplace-dist)
+          rm -rf release-assets/marketplace-dist
+          (cd release-assets && sha256sum *.zip *.tar.gz > "$GITHUB_WORKSPACE/SHA256SUMS")
+
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            CLI/source/nexitfy-*-windows-x64.zip
-            Marketplace/source/marketplace.zip
+            release-assets/*.zip
+            release-assets/*.tar.gz
+            SHA256SUMS

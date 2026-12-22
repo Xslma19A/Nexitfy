@@ -1,7 +1,9 @@
 package utils
 
 import (
+	"archive/tar"
 	"archive/zip"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -59,7 +61,10 @@ func CheckExistAndDelete(dir string) {
 	}
 }
 
-// Unzip unzips zip
+const maxExtractedArchiveSize uint64 = 256 << 20
+
+// Unzip extracts a ZIP archive while rejecting path traversal, links,
+// special files, and archives with excessive expanded size.
 func Unzip(src, dest string) error {
 	r, err := zip.OpenReader(src)
 	if err != nil {
@@ -67,43 +72,139 @@ func Unzip(src, dest string) error {
 	}
 	defer r.Close()
 
-	for _, f := range r.File {
-		fpath := filepath.Join(dest, f.Name)
-		if rel, err := filepath.Rel(dest, fpath); err != nil || !filepath.IsLocal(rel) {
-			return fmt.Errorf("illegal file path in zip: %s", f.Name)
+	if err := os.MkdirAll(dest, 0700); err != nil {
+		return err
+	}
+
+	var total uint64
+	for _, file := range r.File {
+		name := strings.ReplaceAll(file.Name, "\\", "/")
+		if strings.Contains(file.Name, "\\") || !filepath.IsLocal(filepath.FromSlash(name)) {
+			return fmt.Errorf("illegal file path in zip: %s", file.Name)
 		}
-		if f.FileInfo().IsDir() {
-			os.MkdirAll(fpath, 0700)
-		} else {
-			var fdir string
-			if lastIndex := strings.LastIndex(fpath, string(os.PathSeparator)); lastIndex > -1 {
-				fdir = fpath[:lastIndex]
-			}
+		if file.UncompressedSize64 > maxExtractedArchiveSize-total {
+			return fmt.Errorf("zip expands beyond the %d-byte safety limit", maxExtractedArchiveSize)
+		}
+		total += file.UncompressedSize64
 
-			err = os.MkdirAll(fdir, 0700)
-			if err != nil {
-				log.Fatal(err)
+		target := filepath.Join(dest, filepath.FromSlash(name))
+		if rel, err := filepath.Rel(dest, target); err != nil || !filepath.IsLocal(rel) {
+			return fmt.Errorf("illegal file path in zip: %s", file.Name)
+		}
+
+		if file.Mode()&os.ModeSymlink != 0 || (!file.FileInfo().IsDir() && !file.Mode().IsRegular()) {
+			return fmt.Errorf("unsupported file type in zip: %s", file.Name)
+		}
+		if file.FileInfo().IsDir() {
+			if err := os.MkdirAll(target, 0700); err != nil {
 				return err
 			}
+			continue
+		}
 
-			rc, err := f.Open()
-			if err != nil {
-				return err
-			}
-
-			outFile, err := os.OpenFile(
-				fpath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0700)
-			if err != nil {
-				rc.Close()
-				return err
-			}
-
-			_, err = io.Copy(outFile, rc)
-			outFile.Close()
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			return err
+		}
+		rc, err := file.Open()
+		if err != nil {
+			return err
+		}
+		out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+		if err != nil {
 			rc.Close()
+			return err
+		}
+		written, copyErr := io.CopyN(out, rc, int64(file.UncompressedSize64))
+		closeErr := out.Close()
+		readCloseErr := rc.Close()
+		if copyErr != nil {
+			return copyErr
+		}
+		if uint64(written) != file.UncompressedSize64 {
+			return fmt.Errorf("unexpected uncompressed size for %s", file.Name)
+		}
+		if closeErr != nil {
+			return closeErr
+		}
+		if readCloseErr != nil {
+			return readCloseErr
+		}
+	}
+	return nil
+}
+
+// UntarGz safely extracts a gzip-compressed tar archive. Only regular files
+// and directories are accepted; links and special files are intentionally rejected.
+func UntarGz(src, dest string) error {
+	input, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer input.Close()
+
+	gz, err := gzip.NewReader(input)
+	if err != nil {
+		return err
+	}
+	defer gz.Close()
+
+	if err := os.MkdirAll(dest, 0700); err != nil {
+		return err
+	}
+
+	tr := tar.NewReader(gz)
+	var total uint64
+	for {
+		header, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if header.Size < 0 || uint64(header.Size) > maxExtractedArchiveSize-total {
+			return fmt.Errorf("tar.gz expands beyond the %d-byte safety limit", maxExtractedArchiveSize)
+		}
+		total += uint64(header.Size)
+
+		if strings.Contains(header.Name, "\\") || !filepath.IsLocal(filepath.FromSlash(header.Name)) {
+			return fmt.Errorf("illegal file path in tar.gz: %s", header.Name)
+		}
+		target := filepath.Join(dest, filepath.FromSlash(header.Name))
+		if rel, err := filepath.Rel(dest, target); err != nil || !filepath.IsLocal(rel) {
+			return fmt.Errorf("illegal file path in tar.gz: %s", header.Name)
+		}
+
+		switch header.Typeflag {
+		case tar.TypeDir:
+			if err := os.MkdirAll(target, 0700); err != nil {
+				return err
+			}
+		case tar.TypeReg, tar.TypeRegA:
+			if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+				return err
+			}
+			mode := os.FileMode(header.Mode) & 0755
+			if mode == 0 {
+				mode = 0600
+			}
+			out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
 			if err != nil {
 				return err
 			}
+			written, copyErr := io.CopyN(out, tr, header.Size)
+			closeErr := out.Close()
+			if copyErr != nil {
+				return copyErr
+			}
+			if written != header.Size {
+				return fmt.Errorf("unexpected extracted size for %s", header.Name)
+			}
+			if closeErr != nil {
+				return closeErr
+			}
+		default:
+			return fmt.Errorf("unsupported file type in tar.gz: %s", header.Name)
 		}
 	}
 	return nil

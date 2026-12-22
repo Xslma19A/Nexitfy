@@ -135,6 +135,13 @@ export class Card extends React.Component<
 
   async buttonClicked() {
     try {
+      if (["extension", "theme", "snippet"].includes(this.props.type) && !this.isInstalled()) {
+        const itemName = this.props.item.title || this.props.item.manifest?.name || "this item";
+        const accepted = window.confirm(
+          `You are about to install "${itemName}" from a third-party Marketplace source. Extensions and snippets can execute code, and themes can change the Spotify interface. Only continue if you trust the source. Continue?`
+        );
+        if (!accepted) return;
+      }
       await this.performButtonAction();
     } catch (error) {
       this.handleOperationError(error);
