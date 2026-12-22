@@ -136,9 +136,23 @@ export class Card extends React.Component<
   async buttonClicked() {
     try {
       if (["extension", "theme", "snippet"].includes(this.props.type) && !this.isInstalled()) {
-        const itemName = this.props.item.title || this.props.item.manifest?.name || "this item";
+        const item = this.props.item as CardItem;
+        const itemName = item.title || item.manifest?.name || "this item";
+        const sourceRepo =
+          item.user && item.repo
+            ? `https://github.com/${item.user}/${item.repo}`
+            : "https://github.com/Xslma19A/Nexitfy/tree/main/Marketplace/source/resources/snippets.json";
+        const codeFiles =
+          this.props.type === "extension" && item.extensionURL
+            ? [item.extensionURL]
+            : this.props.type === "theme" && item.include?.length
+              ? item.include
+              : [];
+        const codeSourceDetails = codeFiles.length
+          ? `\\nJavaScript source(s):\\n${codeFiles.slice(0, 5).join("\\n")}${codeFiles.length > 5 ? `\\n…and ${codeFiles.length - 5} more` : ""}`
+          : "";
         const accepted = window.confirm(
-          `You are about to install "${itemName}" from a third-party Marketplace source. Extensions and snippets can execute code, and themes can change the Spotify interface. Only continue if you trust the source. Continue?`
+          `You are about to install "${itemName}" (${this.props.type}).\\n\\nSource repository:\\n${sourceRepo}${codeSourceDetails}\\n\\nExtensions and included theme JavaScript can execute code inside Spotify. Themes and snippets can change the interface. Review the source and only continue if you trust it. Continue?`
         );
         if (!accepted) return;
       }
