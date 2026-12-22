@@ -1,5 +1,5 @@
 name: Freeze Nexitfy Marketplace Catalog
-# One-time capture: validate the catalog and commit the immutable snapshot.
+# One-time capture: freeze current topics, audit external code URLs, validate the Marketplace build.
 
 on:
   push:
