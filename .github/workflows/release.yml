@@ -12,6 +12,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: CLI/source/pnpm-lock.yaml
+      - name: Build CLI JavaScript wrapper
+        working-directory: CLI/source
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:wrapper
+
       - uses: actions/setup-go@v7
         with:
           go-version-file: CLI/source/go.mod
@@ -37,14 +52,15 @@ jobs:
             if [ "$goos" = "windows" ]; then binary="nexitfy.exe"; fi
 
             echo "Building $goos/$goarch"
-            GOOS="$goos" GOARCH="$goarch" go build -ldflags "-X main.version=$version" -o "$staging/$binary" .
-            cp css-map.json "$staging/css-map.json"
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -ldflags "-X main.version=$version" -o "$staging/$binary" .
+            cp css-map.json globals.d.ts "$staging/"
+            cp -R Themes Extensions CustomApps jsHelper "$staging/"
 
             local archive="nexitfy-$version-$platform-$arch_label.$extension"
             if [ "$extension" = "zip" ]; then
-              (cd "$staging" && zip -q "$GITHUB_WORKSPACE/release-assets/$archive" "$binary" css-map.json)
+              (cd "$staging" && zip -qr "$GITHUB_WORKSPACE/release-assets/$archive" .)
             else
-              tar -czf "$GITHUB_WORKSPACE/release-assets/$archive" -C "$staging" "$binary" css-map.json
+              tar -czf "$GITHUB_WORKSPACE/release-assets/$archive" -C "$staging" .
             fi
             rm -rf "$staging"
           }
@@ -57,9 +73,6 @@ jobs:
           build_target darwin amd64 darwin amd64 tar.gz
           build_target darwin arm64 darwin arm64 tar.gz
 
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 11.9.0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -69,7 +82,9 @@ jobs:
         working-directory: Marketplace/source
         run: |
           pnpm install --frozen-lockfile
+          pnpm type-check
           pnpm build:local
+
       - name: Package Marketplace and create checksums
         shell: bash
         run: |
