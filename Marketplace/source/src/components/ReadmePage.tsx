@@ -40,21 +40,30 @@ class ReadmePage extends React.Component<
   };
 
   getReadmeHTML = async () => {
-    return fetch(this.props.data.readmeURL)
-      .then((res) => {
-        if (!res.ok) throw Spicetify.showNotification(`${this.props.t("readmePage.errorLoading")} (HTTP ${res.status})`, true);
-        return res.text();
-      })
-      .then((readmeText) => getMarkdownHTML(readmeText, this.props.data.user, this.props.data.repo))
-      .then((html) => {
-        if (!html) Spicetify.Platform.History.goBack();
-        return html;
-      })
-      .catch((err) => {
-        console.error(err);
-        Spicetify.Platform.History.goBack();
-        return null;
-      });
+    try {
+      const readmeURL = new URL(this.props.data.readmeURL);
+      if (readmeURL.protocol !== "https:") throw new Error("README URL must use HTTPS");
+
+      const response = await fetch(readmeURL.href);
+      if (!response.ok) {
+        Spicetify.showNotification(`${this.props.t("readmePage.errorLoading")} (HTTP ${response.status})`, true);
+        throw new Error(`README request failed with HTTP ${response.status}`);
+      }
+
+      const contentLength = Number(response.headers.get("content-length") || 0);
+      if (contentLength > 1_000_000) throw new Error("README exceeds the 1 MB safety limit");
+
+      const readmeText = await response.text();
+      if (readmeText.length > 1_000_000) throw new Error("README exceeds the 1 MB safety limit");
+
+      const html = await getMarkdownHTML(readmeText, this.props.data.user, this.props.data.repo);
+      if (!html) Spicetify.Platform.History.goBack();
+      return html;
+    } catch (error) {
+      console.error(error);
+      Spicetify.Platform.History.goBack();
+      return null;
+    }
   };
 
   componentDidMount() {
