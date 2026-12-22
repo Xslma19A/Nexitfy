@@ -1,4 +1,5 @@
 name: Freeze Nexitfy Marketplace Catalog
+# One-time capture: validate the generated catalog, then commit the fixed snapshot.
 
 on:
   push:
