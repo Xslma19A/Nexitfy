@@ -192,8 +192,6 @@ def pin_absolute_raw_url(value: str, fallback_owner: str, fallback_repo: str, fa
             return value
         if ref is None:
             sha = default_branch_sha(full_name)
-        elif full_name.lower() == f"{fallback_owner}/{fallback_repo}".lower() and ref == fallback_repo:
-            sha = fallback_sha
         else:
             sha = branch_sha(full_name, ref)
         if not sha:
@@ -283,6 +281,8 @@ def normalize_manifest(manifest, full_name: str, default_branch: str, default_sh
     if not resource_sha:
         print(f"Skipping {full_name}/{name}: unable to resolve manifest branch {selected_ref}", file=sys.stderr)
         return None
+    with BRANCH_LOCK:
+        BRANCH_CACHE[(full_name.lower(), selected_ref)] = resource_sha
 
     # The Marketplace resolver uses manifest.branch for all relative paths.
     # Store the resolved commit SHA there instead of a mutable branch name.
