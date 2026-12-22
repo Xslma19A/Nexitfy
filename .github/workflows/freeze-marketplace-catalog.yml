@@ -35,6 +35,22 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: python Marketplace/source/scripts/freeze-catalog.py
 
+      - name: Commit mirrored external code and style assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A Marketplace/source/resources/frozen-assets
+          if ! git diff --cached --quiet; then
+            git commit -m "Vendor frozen Marketplace code and style assets [skip ci]"
+            git push
+          fi
+          echo "MARKETPLACE_ASSETS_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Pin mirrored resources to the asset commit
+        run: python Marketplace/source/scripts/pin-frozen-assets.py "$MARKETPLACE_ASSETS_COMMIT"
+
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
