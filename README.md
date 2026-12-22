@@ -1,22 +1,22 @@
 # Nexitfy
 
-Nexitfy is an independently maintained Spotify customization toolkit derived from Spicetify CLI and Spicetify Marketplace. The repository is being migrated to Nexitfy-owned branding, release endpoints, installers, and Marketplace resources.
+Nexitfy is an independently maintained Spotify customization toolkit derived from Spicetify CLI and Spicetify Marketplace.
 
-## Layout
+## Repository status
+This repository currently contains the project overview and GitHub Actions workflow definitions. The prepared CLI + Marketplace source tree is in the `Nexitfy-source-preview.zip` working artifact and still needs to be committed into this repository before CI can build it. Do not create a release yet.
+
+## Planned layout
 - `CLI/source/` — Go CLI source and bundled assets.
 - `Marketplace/source/` — Marketplace custom-app source.
 - `.github/workflows/` — Nexitfy CI and Windows release packaging workflows.
 
-## Current status
-- [x] Import both upstream source trees into one monorepo layout.
-- [x] Repoint CLI release checks and Marketplace release/resource URLs to this repository.
-- [x] Rebrand installer paths and executable name to `nexitfy`.
-- [x] Add Nexitfy CI and Windows release packaging workflows.
-- [ ] Run CI on GitHub and fix any build/type-check failures.
-- [ ] Publish the first verified Nexitfy release.
-- [ ] Test installation and update flow on a clean Windows machine.
+## Migration work prepared
+- Nexitfy-owned CLI release/update endpoint references.
+- Nexitfy-owned Marketplace release and resource URLs.
+- `nexitfy` executable and independent default config paths.
+- Windows release packaging workflow for the CLI and Marketplace.
 
-A release is not considered ready until the GitHub Actions builds and clean-install tests pass.
+Full Go and Marketplace builds have not yet passed. A release is not considered ready until source is committed, GitHub Actions succeeds, and a clean Windows installation/update test passes.
 
 ## Attribution and licenses
 Nexitfy is derived from Spicetify CLI and Spicetify Marketplace. Original license files and notices are retained in each source directory. Nexitfy is not affiliated with Spotify or the upstream Spicetify maintainers. Check the included licenses before redistribution.
