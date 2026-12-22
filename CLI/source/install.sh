@@ -224,5 +224,20 @@ if [ "$choice" = "N" ] || [ "$choice" = "n" ]; then
     echo "Nexitfy Marketplace installation aborted"
     exit 0
 fi
-echo "Starting the Nexitfy Marketplace installation script.."
-curl -fsSL "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.sh" | sh
+echo "Downloading the Nexitfy Marketplace installer..."
+marketplace_installer=$(mktemp "${TMPDIR:-/tmp}/nexitfy-marketplace-install.XXXXXX")
+if curl --fail --location --silent --show-error \
+    --output "$marketplace_installer" \
+    "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.sh"; then
+    if sh "$marketplace_installer"; then
+        rm -f "$marketplace_installer"
+    else
+        status=$?
+        rm -f "$marketplace_installer"
+        exit "$status"
+    fi
+else
+    rm -f "$marketplace_installer"
+    echo "Failed to download the Marketplace installer." >&2
+    exit 1
+fi
