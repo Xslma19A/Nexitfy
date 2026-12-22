@@ -9,11 +9,30 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
 
 const maxReleaseMetadataSize = 1 << 20
+
+var releaseTagPattern = regexp.MustCompile(`^[0-9]+\\.[0-9]+\\.[0-9]+package utils
+
+import (
+	"bufio"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+)
+
+)
 
 type GithubRelease struct {
 	TagName string `json:"tag_name"`
@@ -68,7 +87,7 @@ func FetchLatestTag() (string, error) {
 	}
 
 	tag := strings.TrimPrefix(release.TagName, "v")
-	if strings.ContainsAny(tag, "/\\\\") || strings.TrimSpace(tag) != tag {
+	if !releaseTagPattern.MatchString(tag) {
 		return "", errors.New("GitHub release has an unsafe tag name")
 	}
 	return tag, nil
@@ -76,7 +95,7 @@ func FetchLatestTag() (string, error) {
 
 // FetchReleaseAssetSHA256 reads the checksum manifest published with a release.
 func FetchReleaseAssetSHA256(tag, assetName string) (string, error) {
-	if tag == "" || strings.ContainsAny(tag, "/\\\\") || filepath.Base(assetName) != assetName || assetName == "" {
+	if !releaseTagPattern.MatchString(tag) || filepath.Base(assetName) != assetName || assetName == "" {
 		return "", errors.New("invalid release tag or asset name")
 	}
 
