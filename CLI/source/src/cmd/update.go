@@ -316,24 +316,29 @@ func copyMissingDirectory(source, destination string) error {
 		if err != nil {
 			return err
 		}
-		defer sourceFile.Close()
 
 		targetFile, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 		if err != nil {
+			_ = sourceFile.Close()
 			if os.IsExist(err) {
 				return nil
 			}
 			return err
 		}
 		_, copyErr := io.Copy(targetFile, sourceFile)
-		closeErr := targetFile.Close()
+		sourceCloseErr := sourceFile.Close()
+		targetCloseErr := targetFile.Close()
 		if copyErr != nil {
 			_ = os.Remove(target)
 			return copyErr
 		}
-		if closeErr != nil {
+		if sourceCloseErr != nil {
 			_ = os.Remove(target)
-			return closeErr
+			return sourceCloseErr
+		}
+		if targetCloseErr != nil {
+			_ = os.Remove(target)
+			return targetCloseErr
 		}
 		return nil
 	})
