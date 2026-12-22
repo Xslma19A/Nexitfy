@@ -115,10 +115,16 @@ def is_safe_resource(value) -> bool:
     parsed = urllib.parse.urlsplit(value)
     if parsed.scheme or parsed.netloc:
         return parsed.scheme == "https" and not parsed.username and not parsed.password
-    if value.startswith(("/", "\\", "//")):
+
+    # Marketplace manifests commonly use ./relative/path. Allow those while
+    # rejecting absolute paths, parent traversal, and ambiguous backslash paths.
+    if value.startswith(("/", "\\\\", "//")):
         return False
-    path = value.split("?", 1)[0].split("#", 1)[0].replace("\\", "/")
-    return all(part not in ("", ".", "..") for part in path.split("/"))
+    path = value.split("?", 1)[0].split("#", 1)[0].replace("\\\\", "/")
+    while path.startswith("./"):
+        path = path[2:]
+    parts = path.split("/")
+    return bool(path) and all(part not in ("", ".", "..") for part in parts)
 
 
 def pin_absolute_raw_url(value: str, fallback_owner: str, fallback_repo: str, fallback_sha: str) -> str:
@@ -158,6 +164,19 @@ def normalize_manifest(manifest, full_name: str, default_branch: str, default_sh
     if has_extension and not is_safe_resource(manifest["main"]):
         return None
     if has_theme and not is_safe_resource(manifest["usercss"]):
+        return None
+
+    # These fields are nullable strings in the Marketplace manifest schema.
+    for key in ("preview", "readme"):
+        value = manifest.get(key)
+        if value is not None and not isinstance(value, str):
+            return None
+        if isinstance(value, str) and value and not is_safe_resource(value):
+            return None
+
+    if "branch" in manifest and (
+        not isinstance(manifest["branch"], str) or not manifest["branch"].strip()
+    ):
         return None
 
     for key in ("schemes",):
