@@ -7,7 +7,7 @@ if [ "$#" -gt 0 ]; then
     tag="$1"
 else
     tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "$releases_uri/latest" |
-        sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' | head -n 1)
+        sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
 fi
 
 tag=${tag#v}
@@ -82,7 +82,7 @@ if [ "$(printf '%s' "$actual_sum" | tr 'A-F' 'a-f')" != "$(printf '%s' "$expecte
     exit 1
 fi
 
-if unzip -Z1 "$archive" | grep -E '(^/|(^|/)\\.\\.(/|$))' >/dev/null; then
+if unzip -Z1 "$archive" | grep -E '(^/|(^|/)\.\.(/|$))' >/dev/null; then
     echo "Marketplace archive contains an unsafe path; refusing to extract." >&2
     exit 1
 fi
