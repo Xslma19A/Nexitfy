@@ -26,6 +26,9 @@ jobs:
         run: go build -o nexitfy .
       - name: Format check
         run: test -z "$(gofmt -s -l .)"
+      - name: Validate shell installer syntax
+        working-directory: ${{ github.workspace }}
+        run: sh -n CLI/source/install.sh Marketplace/source/resources/install.sh
 
   marketplace-build:
     runs-on: ubuntu-latest
@@ -45,3 +48,28 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm type-check
       - run: pnpm build:local
+
+  installer-syntax:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PowerShell installer syntax
+        shell: pwsh
+        run: |
+          $files = @(
+            "CLI/source/install.ps1",
+            "Marketplace/source/resources/install.ps1"
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $file),
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | Format-List | Out-String | Write-Error
+              exit 1
+            }
+          }
