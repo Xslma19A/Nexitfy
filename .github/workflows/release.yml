@@ -38,9 +38,14 @@ jobs:
           pnpm build:local
       - name: Package Marketplace
         shell: pwsh
-        run: Compress-Archive -Path Marketplace/source/dist/* -DestinationPath Marketplace/source/marketplace.zip
+        run: |
+          $staging = "Marketplace/source/marketplace-dist"
+          New-Item -ItemType Directory -Force -Path $staging | Out-Null
+          Copy-Item -Path "Marketplace/source/dist/*" -Destination $staging -Recurse -Force
+          Compress-Archive -Path $staging -DestinationPath "Marketplace/source/marketplace.zip" -Force
+          Remove-Item -Path $staging -Recurse -Force
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            CLI/source/nexitfy-${{ github.ref_name }}-windows-x64.zip
+            CLI/source/nexitfy-*-windows-x64.zip
             Marketplace/source/marketplace.zip
