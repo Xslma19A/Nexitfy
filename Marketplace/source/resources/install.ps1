@@ -108,7 +108,7 @@ try {
     Invoke-WebRequest -Uri "$releaseBase/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
 
     $checksumEntry = Get-Content -LiteralPath $checksumPath | Where-Object {
-        $_ -match '^\s*([0-9a-fA-F]{64})\s+\\*?marketplace\.zip\s*$'
+        $_ -match '^\s*([0-9a-fA-F]{64})\s+\*?marketplace\.zip\s*$'
     } | Select-Object -First 1
     if (-not $checksumEntry) {
         throw 'SHA256 checksum for marketplace.zip was not found in the release.'
@@ -170,7 +170,9 @@ $Parameters = @{
   UseBasicParsing = $true
   OutFile         = "$marketThemePath\color.ini"
 }
-Invoke-WebRequest @Parameters
+if (-not (Test-Path -LiteralPath "$marketThemePath\color.ini" -PathType Leaf)) {
+    Invoke-WebRequest @Parameters
+}
 
 Write-Host -Object 'Applying...' -ForegroundColor 'Cyan'
 if ($isThemeInstalled -and ($currentTheme -ne 'marketplace')) {
