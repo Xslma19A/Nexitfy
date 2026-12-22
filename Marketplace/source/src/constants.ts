@@ -42,11 +42,11 @@ export const CUSTOM_APP_PATH = "/marketplace";
 // Used in Card.tsx
 export const MAX_TAGS = 4;
 
-export const SNIPPETS_PAGE_URL = "https://github.com/Xslma19A/Nexitfy/blob/main/Marketplace/resources/snippets.json";
+export const SNIPPETS_PAGE_URL = "https://github.com/Xslma19A/Nexitfy/blob/main/Marketplace/source/resources/snippets.json";
 
-export const SNIPPETS_URL = "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/resources/snippets.json";
+export const SNIPPETS_URL = "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/snippets.json";
 
-export const BLACKLIST_URL = "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/resources/blacklist.json";
+export const BLACKLIST_URL = "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/blacklist.json";
 
 export const RELEASES_URL = "https://github.com/Xslma19A/Nexitfy/releases";
 
