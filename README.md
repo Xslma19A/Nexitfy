@@ -20,7 +20,7 @@ Nexitfy is an independently maintained Spotify customization toolkit derived fro
 - [ ] Test the frozen Marketplace in a clean Spotify/Windows installation.
 
 The frozen catalog currently contains 844 unique repositories and 1,099 manifests: 564 extension-topic repositories, 220 theme-topic repositories, and 66 app-topic repositories. It also contains 93 snippets and 35 blacklist entries. A repository can appear in more than one category.
-External executable/style URLs that cannot be pinned to raw GitHub commit URLs are listed in `external_code_resources`; they remain hosted by their original publishers and may still change independently. Nexitfy does not rehost these third-party files without licence review.
+The snapshot records 150 external executable/style URLs in `external_code_resources`. These remain hosted by their original publishers and may still change independently. Nexitfy does not rehost these third-party files without licence review.
 
 New upstream topic entries will not appear automatically. A future Nexitfy source change can deliberately replace the snapshot. Third-party resources that could not be mapped to an immutable GitHub commit remain external and are listed explicitly in the snapshot.
 
