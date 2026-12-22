@@ -117,6 +117,33 @@ function Get-Spicetify {
       Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
       throw "SHA256 verification failed for $assetName. The archive will not be installed."
     }
+    if ((Get-Item -LiteralPath $archivePath).Length -gt 100MB) {
+      Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
+      throw 'Nexitfy release archive exceeds the 100 MiB safety limit.'
+    }
+
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
+    try {
+      $hasExecutable = $false
+      foreach ($entry in $zip.Entries) {
+        $entryName = $entry.FullName.Replace('', '/')
+        if ($entryName.StartsWith('/') -or $entryName -match '(^|/)\.\.(/|$)' -or $entryName -match '^[A-Za-z]:') {
+          throw "Nexitfy archive contains an unsafe path: $($entry.FullName)"
+        }
+        $unixMode = ($entry.ExternalAttributes -shr 16) -band 0xF000
+        if ($unixMode -eq 0xA000) {
+          throw "Nexitfy archive contains a symbolic link: $($entry.FullName)"
+        }
+        if ($entryName -eq 'nexitfy.exe') { $hasExecutable = $true }
+      }
+      if (-not $hasExecutable) {
+        throw 'Nexitfy archive does not contain nexitfy.exe.'
+      }
+    } finally {
+      $zip.Dispose()
+    }
+
     Remove-Item -LiteralPath $checksumPath -Force
     Write-Success
   }
@@ -156,13 +183,62 @@ function Install-Spicetify {
   }
   process {
     $archivePath = Get-Spicetify
-    Write-Host -Object 'Extracting Nexitfy...' -NoNewline
-    Expand-Archive -Path $archivePath -DestinationPath $spicetifyFolderPath -Force
-    Write-Success
-    Add-SpicetifyToPath
+    $stagingPath = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-stage-$([guid]::NewGuid().ToString('N'))"
+    $newExePath = Join-Path $spicetifyFolderPath 'nexitfy.exe.new'
+    $oldExePath = Join-Path $spicetifyFolderPath 'nexitfy.exe.old'
+    $newCssPath = Join-Path $spicetifyFolderPath 'css-map.json.new'
+    $oldCssPath = Join-Path $spicetifyFolderPath 'css-map.json.old'
+
+    try {
+      New-Item -Path $stagingPath -ItemType Directory -Force | Out-Null
+      Expand-Archive -LiteralPath $archivePath -DestinationPath $stagingPath -Force
+      $stagedExePath = Join-Path $stagingPath 'nexitfy.exe'
+      $stagedCssPath = Join-Path $stagingPath 'css-map.json'
+      if (-not (Test-Path -LiteralPath $stagedExePath -PathType Leaf)) {
+        throw 'Verified Nexitfy archive did not extract a regular nexitfy.exe file.'
+      }
+
+      New-Item -Path $spicetifyFolderPath -ItemType Directory -Force | Out-Null
+      Copy-Item -LiteralPath $stagedExePath -Destination $newExePath -Force
+      if (Test-Path -LiteralPath $stagedCssPath -PathType Leaf) {
+        Copy-Item -LiteralPath $stagedCssPath -Destination $newCssPath -Force
+      }
+
+      Remove-Item -LiteralPath $oldExePath, $oldCssPath -Force -ErrorAction SilentlyContinue
+      if (Test-Path -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe')) {
+        Move-Item -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Destination $oldExePath -Force
+      }
+      try {
+        Move-Item -LiteralPath $newExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
+      } catch {
+        if (Test-Path -LiteralPath $oldExePath) {
+          Move-Item -LiteralPath $oldExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
+        }
+        throw
+      }
+
+      if (Test-Path -LiteralPath $newCssPath) {
+        if (Test-Path -LiteralPath (Join-Path $spicetifyFolderPath 'css-map.json')) {
+          Move-Item -LiteralPath (Join-Path $spicetifyFolderPath 'css-map.json') -Destination $oldCssPath -Force
+        }
+        try {
+          Move-Item -LiteralPath $newCssPath -Destination (Join-Path $spicetifyFolderPath 'css-map.json') -Force
+        } catch {
+          if (Test-Path -LiteralPath $oldCssPath) {
+            Move-Item -LiteralPath $oldCssPath -Destination (Join-Path $spicetifyFolderPath 'css-map.json') -Force
+          }
+          throw
+        }
+      }
+
+      Remove-Item -LiteralPath $oldExePath, $oldCssPath -Force -ErrorAction SilentlyContinue
+      Add-SpicetifyToPath
+      Write-Success
+    } finally {
+      Remove-Item -LiteralPath $archivePath, $stagingPath, $newExePath, $newCssPath -Recurse -Force -ErrorAction SilentlyContinue
+    }
   }
   end {
-    Remove-Item -Path $archivePath -Force -ErrorAction 'SilentlyContinue'
     Write-Host -Object 'Nexitfy was successfully installed!' -ForegroundColor 'Green'
   }
 }
