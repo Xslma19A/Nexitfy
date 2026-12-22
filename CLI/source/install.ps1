@@ -96,7 +96,7 @@ function Get-Spicetify {
     Write-Host -Object "Downloading Nexitfy v$targetVersion..." -NoNewline
     $Parameters = @{
       Uri            = "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/nexitfy-$targetVersion-windows-$architecture.zip"
-      UseBasicParsin = $true
+      UseBasicParsing = $true
       OutFile        = $archivePath
     }
     Invoke-WebRequest @Parameters
@@ -111,7 +111,7 @@ function Add-SpicetifyToPath {
   [CmdletBinding()]
   param ()
   begin {
-    Write-Host -Object 'Making spicetify available in the PATH...' -NoNewline
+    Write-Host -Object 'Making Nexitfy available in the PATH...' -NoNewline
     $user = [EnvironmentVariableTarget]::User
     $path = [Environment]::GetEnvironmentVariable('PATH', $user)
   }
@@ -204,11 +204,11 @@ if ($installedSpicetify) {
     (New-Object System.Management.Automation.Host.ChoiceDescription '&Yes', 'Run nexitfy update.'),
     (New-Object System.Management.Automation.Host.ChoiceDescription '&No', 'Continue with installation.')
   )
-  $choice = $Host.UI.PromptForChoice('', 'Spicetify is already installed. Do you want to fix your installation?', $choices, 0)
+  $choice = $Host.UI.PromptForChoice('', 'Nexitfy is already installed. Do you want to repair your installation?', $choices, 0)
   if ($choice -eq 0) {
     & $installedSpicetify update
     if ($LASTEXITCODE -ne 0) {
-      throw "Spicetify update failed with exit code $LASTEXITCODE."
+      throw "Nexitfy update failed with exit code $LASTEXITCODE."
     }
     return
   }
@@ -224,17 +224,17 @@ Write-Host -Object 'to get started'
 #region Marketplace
 $Host.UI.RawUI.Flushinputbuffer()
 $choices = [System.Management.Automation.Host.ChoiceDescription[]] @(
-    (New-Object System.Management.Automation.Host.ChoiceDescription "&Yes", "Install Spicetify Marketplace."),
-    (New-Object System.Management.Automation.Host.ChoiceDescription "&No", "Do not install Spicetify Marketplace.")
+    (New-Object System.Management.Automation.Host.ChoiceDescription "&Yes", "Install Nexitfy Marketplace."),
+    (New-Object System.Management.Automation.Host.ChoiceDescription "&No", "Do not install Nexitfy Marketplace.")
 )
-$choice = $Host.UI.PromptForChoice('', "`nDo you also want to install Spicetify Marketplace? It will become available within the Spotify client, where you can easily install themes and extensions.", $choices, 0)
+$choice = $Host.UI.PromptForChoice('', "`nDo you also want to install Nexitfy Marketplace? It will become available within the Spotify client, where you can easily install themes and extensions.", $choices, 0)
 if ($choice -eq 1) {
   Write-Host -Object 'Nexitfy Marketplace installation aborted' -ForegroundColor 'Yellow'
 }
 else {
   Write-Host -Object 'Starting the Nexitfy Marketplace installation script..'
   $Parameters = @{
-    Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/resources/install.ps1'
+    Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.ps1'
     UseBasicParsing = $true
   }
   Invoke-WebRequest @Parameters | Invoke-Expression
