@@ -418,7 +418,13 @@ else {
     Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.ps1'
     UseBasicParsing = $true
   }
-  Invoke-WebRequest @Parameters | Invoke-Expression
+  $marketInstallerPath = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-marketplace-install-$([guid]::NewGuid().ToString('N')).ps1"
+  try {
+    Invoke-WebRequest -Uri $Parameters.Uri -UseBasicParsing -OutFile $marketInstallerPath
+    & $marketInstallerPath
+  } finally {
+    Remove-Item -LiteralPath $marketInstallerPath -Force -ErrorAction SilentlyContinue
+  }
 }
 #endregion Marketplace
 #endregion Main
