@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import concurrent.futures
 import datetime as dt
-import hashlib
 import json
 import os
 import re
@@ -18,14 +17,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from threading import Lock, get_ident
+from threading import Lock
 
 ROOT = Path(__file__).resolve().parents[1]
-RESOURCES = ROOT / "resources"
-OUTPUT_PENDING = RESOURCES / "frozen-catalog.pending.json"
-FROZEN_ASSET_DIR = RESOURCES / "frozen-assets"
-FROZEN_ASSET_PREFIX = "__NEXITFY_FROZEN_ASSET__:"
-MAX_EXTERNAL_ASSET_SIZE = 20 * 1024 * 1024
+OUTPUT = ROOT / "resources" / "frozen-catalog.json"
 PER_PAGE = 100
 MAX_SEARCH_RESULTS = 1000
 API = "https://api.github.com"
@@ -42,20 +37,15 @@ if TOKEN:
 TOPICS = ("spicetify-extensions", "spicetify-themes", "spicetify-apps")
 BRANCH_CACHE: dict[tuple[str, str], str | None] = {}
 BRANCH_LOCK = Lock()
-ASSET_CACHE: dict[str, str] = {}
-ASSET_LOCK = Lock()
 
 
-def request_bytes(url: str, *, api: bool = False, attempts: int = 5, max_bytes: int | None = None) -> bytes | None:
+def request_bytes(url: str, *, api: bool = False, attempts: int = 5) -> bytes | None:
     headers = dict(HEADERS) if api else {"User-Agent": USER_AGENT}
     for attempt in range(attempts):
         req = urllib.request.Request(url, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as response:
-                body = response.read(max_bytes + 1) if max_bytes is not None else response.read()
-                if max_bytes is not None and len(body) > max_bytes:
-                    raise RuntimeError(f"External Marketplace resource exceeds the {max_bytes}-byte freeze limit: {url}")
-                return body
+                return response.read()
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 return None
@@ -76,42 +66,6 @@ def request_bytes(url: str, *, api: bool = False, attempts: int = 5, max_bytes: 
 def api_json(url: str):
     body = request_bytes(url, api=True)
     return json.loads(body.decode("utf-8")) if body is not None else None
-
-
-def freeze_external_asset(url: str) -> str:
-    """Download an executable/style resource and return a marker for later SHA pinning."""
-    with ASSET_LOCK:
-        cached = ASSET_CACHE.get(url)
-    if cached:
-        return FROZEN_ASSET_PREFIX + cached
-
-    parsed = urllib.parse.urlsplit(url)
-    suffix = Path(parsed.path).suffix.lower()
-    if not re.fullmatch(r"\.[a-z0-9]{1,8}", suffix):
-        suffix = ".bin"
-    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
-    relative_path = f"frozen-assets/{digest}{suffix}"
-    target = RESOURCES / relative_path
-
-    body = request_bytes(url, api=False, max_bytes=MAX_EXTERNAL_ASSET_SIZE)
-    if body is None or not body:
-        raise RuntimeError(f"Could not download external Marketplace resource: {url}")
-
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(f"{target.name}.{get_ident()}.tmp")
-    temporary.write_bytes(body)
-    os.replace(temporary, target)
-    with ASSET_LOCK:
-        ASSET_CACHE[url] = relative_path
-    print(f"Frozen external resource: {url} ({len(body):,} bytes)")
-    return FROZEN_ASSET_PREFIX + relative_path
-
-
-def freeze_code_resource(value: str, owner: str, repo: str, fallback_sha: str) -> str:
-    parsed = urllib.parse.urlsplit(value)
-    if parsed.scheme == "https" and parsed.hostname == "raw.githubusercontent.com":
-        return pin_absolute_raw_url(value, owner, repo, fallback_sha)
-    return freeze_external_asset(value)
 
 
 def branch_sha(full_name: str, ref: str) -> str | None:
@@ -262,22 +216,14 @@ def normalize_manifest(manifest, full_name: str, default_branch: str, default_sh
     # Store the resolved commit SHA there instead of a mutable branch name.
     manifest["branch"] = resource_sha
 
-    owner, repo = full_name.split("/", 1)
-    for key in ("main", "usercss", "schemes"):
+    for key in ("main", "usercss", "schemes", "preview", "readme"):
         value = manifest.get(key)
         if isinstance(value, str) and value.startswith("https://"):
-            manifest[key] = freeze_code_resource(value, owner, repo, resource_sha)
-
-    # Previews and READMEs are display-only; pin raw GitHub files where possible,
-    # but do not vendor third-party images or documentation into the executable bundle.
-    for key in ("preview", "readme"):
-        value = manifest.get(key)
-        if isinstance(value, str) and value.startswith("https://"):
-            manifest[key] = pin_absolute_raw_url(value, owner, repo, resource_sha)
+            manifest[key] = pin_absolute_raw_url(value, *full_name.split("/", 1), resource_sha)
 
     if isinstance(manifest.get("include"), list):
         manifest["include"] = [
-            freeze_code_resource(item, owner, repo, resource_sha)
+            pin_absolute_raw_url(item, *full_name.split("/", 1), resource_sha)
             if item.startswith("https://") else item
             for item in manifest["include"]
         ]
@@ -312,11 +258,7 @@ def process_repo(repo: dict) -> dict | None:
     for manifest in manifests:
         if not isinstance(manifest, dict):
             continue
-        try:
-            result = normalize_manifest(dict(manifest), full_name, default_branch, sha)
-        except Exception as exc:
-            print(f"Skipping {full_name}/{manifest.get('name', 'unnamed')}: could not freeze manifest resources: {exc}", file=sys.stderr)
-            continue
+        result = normalize_manifest(dict(manifest), full_name, default_branch, sha)
         if result:
             normalized.append(result[1])
     if not normalized:
@@ -398,13 +340,9 @@ def main() -> None:
         "blacklist": blacklist.get("repos", []),
         "snippets": snippets,
     }
-    FROZEN_ASSET_DIR.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PENDING.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PENDING.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    asset_files = [path for path in FROZEN_ASSET_DIR.iterdir() if path.is_file()]
-    asset_bytes = sum(path.stat().st_size for path in asset_files)
-    print(f"Wrote pending catalog {OUTPUT_PENDING} ({OUTPUT_PENDING.stat().st_size:,} bytes, {len(completed)} repositories)")
-    print(f"Mirrored {len(asset_files)} external executable/style assets ({asset_bytes:,} bytes)")
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Wrote {OUTPUT} ({OUTPUT.stat().st_size:,} bytes, {len(completed)} repositories)")
 
 
 if __name__ == "__main__":
