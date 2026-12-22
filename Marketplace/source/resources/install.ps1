@@ -134,7 +134,7 @@ try {
         $_ -match $checksumPattern
     } | Select-Object -First 1
     if (-not $checksumEntry) {
-        throw 'SHA256 checksum for $assetName was not found in the Marketplace release.'
+        throw "SHA256 checksum for $assetName was not found in the Marketplace release."
     }
     $expectedHash = [regex]::Match($checksumEntry, $checksumPattern).Groups[1].Value
     $actualHash = (Get-FileHash -LiteralPath $marketArchivePath -Algorithm SHA256).Hash
