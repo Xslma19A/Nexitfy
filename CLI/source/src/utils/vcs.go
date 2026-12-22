@@ -16,7 +16,7 @@ import (
 
 const maxReleaseMetadataSize = 1 << 20
 
-var releaseTagPattern = regexp.MustCompile("^[0-9]+\\\\.[0-9]+\\\\.[0-9]+$")
+var releaseTagPattern = regexp.MustCompile("^[0-9]+\\.[0-9]+\\.[0-9]+$")
 
 type GithubRelease struct {
 	TagName string `json:"tag_name"`
