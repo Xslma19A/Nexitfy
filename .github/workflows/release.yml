@@ -59,6 +59,14 @@ jobs:
             cp css-map.json globals.d.ts "$staging/"
             cp -R Themes Extensions CustomApps jsHelper "$staging/"
 
+            for asset in \
+              jsHelper/homeConfig.js \
+              jsHelper/expFeatures.js \
+              jsHelper/sidebarConfig.js \
+              jsHelper/spicetifyWrapper.js; do
+              test -s "$staging/$asset"
+            done
+
             local archive="nexitfy-$version-$platform-$arch_label.$extension"
             if [ "$extension" = "zip" ]; then
               (cd "$staging" && zip -qr "$GITHUB_WORKSPACE/release-assets/$archive" .)
