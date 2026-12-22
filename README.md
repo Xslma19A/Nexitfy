@@ -12,8 +12,8 @@ Nexitfy is an independently maintained Spotify customization toolkit derived fro
 - [x] Repoint CLI release checks and Marketplace release/resource URLs to this repository.
 - [x] Rebrand installer paths and executable name to `nexitfy`.
 - [x] Add Nexitfy CI and Windows release packaging workflows.
-- [ ] Run CI on GitHub and fix any build/type-check failures.
-- [ ] Publish the first signed/verified Nexitfy release.
+- [x] Run CI on GitHub; CLI build and Marketplace type-check/build pass.
+- [ ] Publish the first Nexitfy release after validating installer packaging.
 - [ ] Test installation and update flow on a clean Windows machine.
 
 A release is not considered ready until the GitHub Actions builds and clean-install tests pass.
