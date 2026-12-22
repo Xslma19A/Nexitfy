@@ -137,11 +137,13 @@ export class Card extends React.Component<
     try {
       if (["extension", "theme", "snippet"].includes(this.props.type) && !this.isInstalled()) {
         const item = this.props.item as CardItem;
-        const itemName = item.title || item.manifest?.name || "this item";
-        const sourceRepo =
+        const safePromptText = (value: string) => value.replace(/[\x00-\x1f\x7f]/g, " ").slice(0, 300);
+        const itemName = safePromptText(item.title || item.manifest?.name || "this item");
+        const sourceRepoRaw =
           item.user && item.repo
             ? `https://github.com/${item.user}/${item.repo}`
             : "https://github.com/Xslma19A/Nexitfy/tree/main/Marketplace/source/resources/snippets.json";
+        const sourceRepo = safePromptText(sourceRepoRaw);
         const codeFiles =
           this.props.type === "extension" && item.extensionURL
             ? [item.extensionURL]
@@ -149,7 +151,7 @@ export class Card extends React.Component<
               ? item.include
               : [];
         const codeSourceDetails = codeFiles.length
-          ? `\nJavaScript source(s):\n${codeFiles.slice(0, 5).join("\n")}${codeFiles.length > 5 ? `\n…and ${codeFiles.length - 5} more` : ""}`
+          ? `\nJavaScript source(s):\n${codeFiles.slice(0, 5).map(safePromptText).join("\n")}${codeFiles.length > 5 ? `\n…and ${codeFiles.length - 5} more` : ""}`
           : "";
         const accepted = window.confirm(
           `You are about to install "${itemName}" (${this.props.type}).\n\nSource repository:\n${sourceRepo}${codeSourceDetails}\n\nExtensions and included theme JavaScript can execute code inside Spotify. Themes and snippets can change the interface. Review the source and only continue if you trust it. Continue?`
