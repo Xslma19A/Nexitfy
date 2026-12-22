@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 from threading import Lock
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "resources" / "frozen-catalog.json"
 PER_PAGE = 100
 MAX_SEARCH_RESULTS = 1000
