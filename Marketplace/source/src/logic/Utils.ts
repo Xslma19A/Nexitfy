@@ -642,7 +642,23 @@ const markdownDropTags = new Set(["script", "style", "iframe", "object", "embed"
 function isSafeMarkdownURL(value: string, allowMailto = false): boolean {
   try {
     const url = new URL(value, "https://github.com/");
+    if (url.username || url.password) return false;
     return url.protocol === "https:" || url.protocol === "http:" || (allowMailto && url.protocol === "mailto:");
+  } catch {
+    return false;
+  }
+}
+
+function isSafeMarkdownImageURL(value: string): boolean {
+  try {
+    const url = new URL(value, "https://github.com/");
+    const host = url.hostname.toLowerCase();
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      (host === "github.com" || host === "raw.githubusercontent.com" || host.endsWith(".githubusercontent.com"))
+    );
   } catch {
     return false;
   }
@@ -697,13 +713,7 @@ export function sanitizeMarkdownHTML(html: string): string {
         else node.removeAttribute("target");
       } else if (tag === "img") {
         const src = node.getAttribute("src");
-        let safeImage = false;
-        try {
-          safeImage = new URL(src || "", "https://github.com/").protocol === "https:";
-        } catch {
-          safeImage = false;
-        }
-        if (!src || !safeImage) node.remove();
+        if (!src || !isSafeMarkdownImageURL(src)) node.remove();
         else node.setAttribute("loading", "lazy");
       } else if (tag === "input") {
         if (node.getAttribute("type") !== "checkbox") {
