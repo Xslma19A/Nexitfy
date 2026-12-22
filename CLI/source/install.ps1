@@ -139,6 +139,13 @@ function Get-Spicetify {
     $zip = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
     try {
       $hasExecutable = $false
+      $jsHelperEntries = @{}
+      $requiredJsHelperEntries = @(
+        'jsHelper/homeConfig.js',
+        'jsHelper/expFeatures.js',
+        'jsHelper/sidebarConfig.js',
+        'jsHelper/spicetifyWrapper.js'
+      )
       foreach ($entry in $zip.Entries) {
         $entryName = $entry.FullName.Replace('\', '/')
         if ($entryName.StartsWith('/') -or $entryName -match '(^|/)\.\.(/|$)' -or $entryName -match '^[A-Za-z]:') {
@@ -149,9 +156,15 @@ function Get-Spicetify {
           throw "Nexitfy archive contains a symbolic link: $($entry.FullName)"
         }
         if ($entryName -eq 'nexitfy.exe') { $hasExecutable = $true }
+        if ($entryName -in $requiredJsHelperEntries) { $jsHelperEntries[$entryName] = $true }
       }
       if (-not $hasExecutable) {
         throw 'Nexitfy archive does not contain nexitfy.exe.'
+      }
+      foreach ($requiredEntry in $requiredJsHelperEntries) {
+        if (-not $jsHelperEntries.ContainsKey($requiredEntry)) {
+          throw "Nexitfy archive is missing required runtime asset: $requiredEntry"
+        }
       }
     } finally {
       $zip.Dispose()
@@ -201,14 +214,22 @@ function Install-Spicetify {
     $oldExePath = Join-Path $spicetifyFolderPath 'nexitfy.exe.old'
     $newCssPath = Join-Path $spicetifyFolderPath 'css-map.json.new'
     $oldCssPath = Join-Path $spicetifyFolderPath 'css-map.json.old'
+    $newJsHelperPath = Join-Path $spicetifyFolderPath 'jsHelper.new'
+    $oldJsHelperPath = Join-Path $spicetifyFolderPath 'jsHelper.old'
 
     try {
       New-Item -Path $stagingPath -ItemType Directory -Force | Out-Null
       Expand-Archive -LiteralPath $archivePath -DestinationPath $stagingPath -Force
       $stagedExePath = Join-Path $stagingPath 'nexitfy.exe'
       $stagedCssPath = Join-Path $stagingPath 'css-map.json'
+      $stagedJsHelperPath = Join-Path $stagingPath 'jsHelper'
       if (-not (Test-Path -LiteralPath $stagedExePath -PathType Leaf)) {
         throw 'Verified Nexitfy archive did not extract a regular nexitfy.exe file.'
+      }
+      foreach ($file in @('homeConfig.js', 'expFeatures.js', 'sidebarConfig.js', 'spicetifyWrapper.js')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $stagedJsHelperPath $file) -PathType Leaf)) {
+          throw "Verified Nexitfy archive is missing jsHelper/$file."
+        }
       }
 
       New-Item -Path $spicetifyFolderPath -ItemType Directory -Force | Out-Null
@@ -216,6 +237,8 @@ function Install-Spicetify {
       if (Test-Path -LiteralPath $stagedCssPath -PathType Leaf) {
         Copy-Item -LiteralPath $stagedCssPath -Destination $newCssPath -Force
       }
+      Remove-Item -LiteralPath $newJsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
+      Copy-Item -LiteralPath $stagedJsHelperPath -Destination $newJsHelperPath -Recurse -Force
 
       Remove-Item -LiteralPath $oldExePath, $oldCssPath -Force -ErrorAction SilentlyContinue
       if (Test-Path -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe')) {
@@ -230,29 +253,60 @@ function Install-Spicetify {
         throw
       }
 
+      $cssPath = Join-Path $spicetifyFolderPath 'css-map.json'
+      $cssHadOriginal = Test-Path -LiteralPath $cssPath -PathType Leaf
+      $cssWasReplaced = $false
       if (Test-Path -LiteralPath $newCssPath) {
-        if (Test-Path -LiteralPath (Join-Path $spicetifyFolderPath 'css-map.json')) {
-          Move-Item -LiteralPath (Join-Path $spicetifyFolderPath 'css-map.json') -Destination $oldCssPath -Force
+        if ($cssHadOriginal) {
+          Move-Item -LiteralPath $cssPath -Destination $oldCssPath -Force
         }
         try {
-          Move-Item -LiteralPath $newCssPath -Destination (Join-Path $spicetifyFolderPath 'css-map.json') -Force
+          Move-Item -LiteralPath $newCssPath -Destination $cssPath -Force
+          $cssWasReplaced = $true
         } catch {
           Remove-Item -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force -ErrorAction SilentlyContinue
           if (Test-Path -LiteralPath $oldExePath) {
             Move-Item -LiteralPath $oldExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
           }
           if (Test-Path -LiteralPath $oldCssPath) {
-            Move-Item -LiteralPath $oldCssPath -Destination (Join-Path $spicetifyFolderPath 'css-map.json') -Force
+            Move-Item -LiteralPath $oldCssPath -Destination $cssPath -Force
           }
           throw
         }
       }
 
+      $jsHelperPath = Join-Path $spicetifyFolderPath 'jsHelper'
+      Remove-Item -LiteralPath $oldJsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
+      if (Test-Path -LiteralPath $jsHelperPath) {
+        Move-Item -LiteralPath $jsHelperPath -Destination $oldJsHelperPath -Force
+      }
+      try {
+        Move-Item -LiteralPath $newJsHelperPath -Destination $jsHelperPath -Force
+      } catch {
+        Remove-Item -LiteralPath $jsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $oldJsHelperPath) {
+          Move-Item -LiteralPath $oldJsHelperPath -Destination $jsHelperPath -Force
+        }
+        Remove-Item -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $oldExePath) {
+          Move-Item -LiteralPath $oldExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
+        }
+        if ($cssWasReplaced) {
+          Remove-Item -LiteralPath $cssPath -Force -ErrorAction SilentlyContinue
+          if ($cssHadOriginal -and (Test-Path -LiteralPath $oldCssPath)) {
+            Move-Item -LiteralPath $oldCssPath -Destination $cssPath -Force
+          }
+        }
+        throw
+      }
+
       Remove-Item -LiteralPath $oldExePath, $oldCssPath -Force -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath $oldJsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
       Add-SpicetifyToPath
       Write-Success
+      Write-Host -Object 'Installed Nexitfy runtime helpers.' -ForegroundColor 'Green'
     } finally {
-      Remove-Item -LiteralPath $archivePath, $stagingPath, $newExePath, $newCssPath -Recurse -Force -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath $archivePath, $stagingPath, $newExePath, $newCssPath, $newJsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
     }
   }
   end {
