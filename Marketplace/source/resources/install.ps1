@@ -81,39 +81,79 @@ $isThemeInstalled = $(
 $currentTheme = (Invoke-SpicetifyWithOutput "config" "current_theme").Output
 $setTheme = $true
 
-Write-Host -Object 'Removing and creating Marketplace folders...' -ForegroundColor 'Cyan'
+Write-Host -Object 'Preparing Marketplace installation...' -ForegroundColor 'Cyan'
+$marketParentPath = Split-Path -Parent $marketAppPath
+$marketArchivePath = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-marketplace-$([guid]::NewGuid().ToString('N')).zip"
+$checksumPath = "$marketArchivePath.SHA256SUMS"
+$stagingRoot = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-marketplace-$([guid]::NewGuid().ToString('N'))"
+$backupPath = "$marketAppPath.previous"
+
 try {
     $result = Invoke-SpicetifyWithOutput "path" "userdata"
     if ($result.ExitCode -ne 0) {
-        Write-Host -Object "Error: Failed to get Nexitfy path. Details:" -ForegroundColor 'Red'
-        Write-Host -Object $result.Output -ForegroundColor 'Red'
-        return
+        throw "Failed to get Nexitfy path: $($result.Output)"
     }
 
-    Remove-Item -Path $marketAppPath, $marketThemePath -Recurse -Force -ErrorAction 'SilentlyContinue' | Out-Null
-    if (-not (New-Item -Path $marketAppPath, $marketThemePath -ItemType 'Directory' -Force -ErrorAction 'Stop')) {
-        Write-Host -Object "Error: Failed to create Marketplace directories." -ForegroundColor 'Red'
-        return
+    New-Item -Path $marketParentPath, $marketThemePath -ItemType Directory -Force -ErrorAction Stop | Out-Null
+
+    Write-Host -Object 'Downloading Marketplace...' -ForegroundColor 'Cyan'
+    $releaseBase = 'https://github.com/Xslma19A/Nexitfy/releases/latest/download'
+    Invoke-WebRequest -Uri "$releaseBase/marketplace.zip" -UseBasicParsing -OutFile $marketArchivePath
+    Invoke-WebRequest -Uri "$releaseBase/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
+
+    $checksumEntry = Get-Content -LiteralPath $checksumPath | Where-Object {
+        $_ -match '^\\s*([0-9a-fA-F]{64})\\s+\\*?marketplace\\.zip\\s*$'
+    } | Select-Object -First 1
+    if (-not $checksumEntry) {
+        throw 'SHA256 checksum for marketplace.zip was not found in the release.'
     }
+    $expectedHash = [regex]::Match($checksumEntry, '^\\s*([0-9a-fA-F]{64})').Groups[1].Value
+    $actualHash = (Get-FileHash -LiteralPath $marketArchivePath -Algorithm SHA256).Hash
+    if (-not [string]::Equals($expectedHash, $actualHash, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Marketplace ZIP checksum verification failed; the existing installation was left untouched.'
+    }
+
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($marketArchivePath)
+    try {
+        foreach ($entry in $zip.Entries) {
+            $entryName = $entry.FullName.Replace('\\', '/')
+            if ($entryName.StartsWith('/') -or $entryName -match '(^|/)\\.\\.(/|$)' -or $entryName -match '^[A-Za-z]:') {
+                throw "Marketplace archive contains an unsafe path: $($entry.FullName)"
+            }
+        }
+    } finally {
+        $zip.Dispose()
+    }
+
+    New-Item -Path $stagingRoot -ItemType Directory -Force | Out-Null
+    Write-Host -Object 'Extracting verified Marketplace archive...' -ForegroundColor 'Cyan'
+    Expand-Archive -Path $marketArchivePath -DestinationPath $stagingRoot -Force
+    $stagedMarketplace = Join-Path $stagingRoot 'marketplace-dist'
+    if (-not (Test-Path -LiteralPath (Join-Path $stagedMarketplace 'index.js') -PathType Leaf)) {
+        throw 'Marketplace archive is missing marketplace-dist/index.js.'
+    }
+
+    Remove-Item -LiteralPath $backupPath -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $marketAppPath) {
+        Move-Item -LiteralPath $marketAppPath -Destination $backupPath -ErrorAction Stop
+    }
+    try {
+        Move-Item -LiteralPath $stagedMarketplace -Destination $marketAppPath -ErrorAction Stop
+    } catch {
+        if (Test-Path -LiteralPath $backupPath) {
+            Move-Item -LiteralPath $backupPath -Destination $marketAppPath -ErrorAction SilentlyContinue
+        }
+        throw
+    }
+    Remove-Item -LiteralPath $backupPath -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
-    Write-Host -Object "Error: $($_.Exception.Message.Trim())" -ForegroundColor 'Red'
+    Write-Host -Object "Marketplace installation failed: $($_.Exception.Message.Trim())" -ForegroundColor 'Red'
     return
+} finally {
+    Remove-Item -LiteralPath $marketArchivePath, $checksumPath, $stagingRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host -Object 'Downloading Marketplace...' -ForegroundColor 'Cyan'
-$marketArchivePath = "$marketAppPath\marketplace.zip"
-$unpackedFolderPath = "$marketAppPath\marketplace-dist"
-$Parameters = @{
-  Uri             = 'https://github.com/Xslma19A/Nexitfy/releases/latest/download/marketplace.zip'
-  UseBasicParsing = $true
-  OutFile         = $marketArchivePath
-}
-Invoke-WebRequest @Parameters
-
-Write-Host -Object 'Unzipping and installing...' -ForegroundColor 'Cyan'
-Expand-Archive -Path $marketArchivePath -DestinationPath $marketAppPath -Force
-Move-Item -Path "$unpackedFolderPath\*" -Destination $marketAppPath -Force
-Remove-Item -Path $marketArchivePath, $unpackedFolderPath -Force
 Invoke-Spicetify "config" "custom_apps" "spicetify-nexitfy-marketplace-" "-q"
 Invoke-Spicetify "config" "custom_apps" "marketplace"
 Invoke-Spicetify "config" "inject_css" "1" "replace_colors" "1"
