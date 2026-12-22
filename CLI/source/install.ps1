@@ -279,16 +279,16 @@ function Install-Spicetify {
       $jsHelperPath = Join-Path $spicetifyFolderPath 'jsHelper'
       Remove-Item -LiteralPath $oldJsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
       $jsHelperMoved = $false
-      $newJsHelperInstalled = $false
+      $newJsHelperMoveAttempted = $false
       try {
         if (Test-Path -LiteralPath $jsHelperPath) {
           Move-Item -LiteralPath $jsHelperPath -Destination $oldJsHelperPath -Force
           $jsHelperMoved = $true
         }
+        $newJsHelperMoveAttempted = $true
         Move-Item -LiteralPath $newJsHelperPath -Destination $jsHelperPath -Force
-        $newJsHelperInstalled = $true
       } catch {
-        if ($newJsHelperInstalled -or -not $jsHelperMoved) {
+        if ($newJsHelperMoveAttempted) {
           Remove-Item -LiteralPath $jsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
         }
         if ($jsHelperMoved -and (Test-Path -LiteralPath $oldJsHelperPath)) {
