@@ -312,7 +312,11 @@ def process_repo(repo: dict) -> dict | None:
     for manifest in manifests:
         if not isinstance(manifest, dict):
             continue
-        result = normalize_manifest(dict(manifest), full_name, default_branch, sha)
+        try:
+            result = normalize_manifest(dict(manifest), full_name, default_branch, sha)
+        except Exception as exc:
+            print(f"Skipping {full_name}/{manifest.get('name', 'unnamed')}: could not freeze manifest resources: {exc}", file=sys.stderr)
+            continue
         if result:
             normalized.append(result[1])
     if not normalized:
