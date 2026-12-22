@@ -1,5 +1,23 @@
 import { z } from "zod";
 
+function isSafeResourceReference(value: string): boolean {
+  // Relative repository paths are resolved against the repository's raw GitHub URL.
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(value) && !value.startsWith("//")) return true;
+
+  try {
+    const url = new URL(value, "https://github.com/");
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+const resourceReferenceSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine(isSafeResourceReference, "External Marketplace resources must use HTTPS and cannot contain embedded credentials");
+
 const authorsSchema = z
   .array(
     z
@@ -18,8 +36,8 @@ const tagsSchema = z.union([z.array(z.string()), z.string().transform((tag) => [
 export const manifestSchema = z.looseObject({
   name: z.string().trim().min(1),
   description: z.string().trim().min(1),
-  main: z.string().trim().min(1).optional(),
-  usercss: z.string().trim().min(1).optional(),
+  main: resourceReferenceSchema.optional(),
+  usercss: resourceReferenceSchema.optional(),
   authors: authorsSchema.catch([]),
   preview: z
     .string()
@@ -31,8 +49,8 @@ export const manifestSchema = z.looseObject({
     .transform((readme) => readme || ""),
   tags: tagsSchema.catch([]),
   branch: z.string().trim().min(1).optional(),
-  schemes: z.string().optional(),
-  include: z.array(z.string()).optional().catch(undefined)
+  schemes: resourceReferenceSchema.optional(),
+  include: z.array(resourceReferenceSchema).optional().catch(undefined)
 });
 
 export const storedCardItemSchema = z.looseObject({
