@@ -65,30 +65,33 @@ function Get-Spicetify {
   [CmdletBinding()]
   param ()
   begin {
-    if ($env:PROCESSOR_ARCHITECTURE -eq 'AMD64') {
-      $architecture = 'x64'
+    $processorArchitecture = $env:PROCESSOR_ARCHITEW6432
+    if (-not $processorArchitecture) { $processorArchitecture = $env:PROCESSOR_ARCHITECTURE }
+
+    switch ($processorArchitecture) {
+      'AMD64' { $architecture = 'x64' }
+      'ARM64' { $architecture = 'arm64' }
+      default { $architecture = 'x32' }
     }
-    elseif ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
-      $architecture = 'arm64'
-    }
-    else {
-      $architecture = 'x32'
-    }
+
     if ($v) {
       if ($v -match '^\d+\.\d+\.\d+$') {
         $targetVersion = $v
       }
       else {
-        Write-Warning -Message "You have specified an invalid spicetify version: $v `nThe version must be in the following format: 1.2.3"
-        Pause
-        exit
+        throw "Invalid Nexitfy version: $v. Expected format: 1.2.3"
       }
     }
     else {
       Write-Host -Object 'Fetching the latest Nexitfy version...' -NoNewline
       $latestRelease = Invoke-RestMethod -Uri 'https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest'
-      if ($latestRelease.tag_name -notmatch '^v([0-9]+\\.[0-9]+\\.[0-9]+)
+      if ($latestRelease.tag_name -notmatch '^v(\d+\.\d+\.\d+)$') {
+        throw 'GitHub returned an invalid Nexitfy release tag.'
+      }
+      $targetVersion = $Matches[1]
+      Write-Success
     }
+
     $archivePath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "nexitfy-$([guid]::NewGuid().ToString('N')).zip")
     $checksumPath = "$archivePath.SHA256SUMS"
   }
@@ -99,16 +102,16 @@ function Get-Spicetify {
     Invoke-WebRequest -Uri $assetUri -UseBasicParsing -OutFile $archivePath
     Invoke-WebRequest -Uri "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
 
-    $escapedAssetName = [regex]::Escape($assetName)
+    $checksumPattern = '^\s*([0-9a-fA-F]{64})\s+\*?' + [regex]::Escape($assetName) + '\s*$'
     $checksumEntry = Get-Content -LiteralPath $checksumPath | Where-Object {
-      $_ -match "^\\s*([0-9a-fA-F]{64})\\s+\\*?$escapedAssetName\\s*$"
+      $_ -match $checksumPattern
     } | Select-Object -First 1
     if (-not $checksumEntry) {
       Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
       throw "SHA256 checksum for $assetName was not found in the release."
     }
 
-    $expectedHash = [regex]::Match($checksumEntry, '^\\s*([0-9a-fA-F]{64})').Groups[1].Value
+    $expectedHash = [regex]::Match($checksumEntry, $checksumPattern).Groups[1].Value
     $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
     if (-not [string]::Equals($expectedHash, $actualHash, [StringComparison]::OrdinalIgnoreCase)) {
       Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
