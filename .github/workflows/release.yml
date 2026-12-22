@@ -20,12 +20,15 @@ jobs:
       NEXITFY_RELEASE_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: CLI/source/go.mod
           cache-dependency-path: CLI/source/go.sum
 
       - name: Build CLI release archives
+        id: release-version
         working-directory: CLI/source
         shell: bash
         run: |
@@ -43,6 +46,7 @@ jobs:
             echo "Invalid Nexitfy release version: $version" >&2
             exit 1
           fi
+          echo "tag_name=v$version" >> "$GITHUB_OUTPUT"
           mkdir -p "$GITHUB_WORKSPACE/release-assets"
 
           build_target() {
@@ -102,7 +106,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          tag_name: ${{ steps.release-version.outputs.tag_name }}
           target_commitish: main
           files: |
             release-assets/*.zip
