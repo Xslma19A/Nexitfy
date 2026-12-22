@@ -51,7 +51,13 @@ if (-not (Get-Command -Name 'nexitfy' -ErrorAction 'SilentlyContinue')) {
         Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/CLI/source/install.ps1'
         UseBasicParsing = $true
     }
-    Invoke-WebRequest @Parameters | Invoke-Expression
+    $cliInstallerPath = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-cli-install-$([guid]::NewGuid().ToString('N')).ps1"
+    try {
+        Invoke-WebRequest -Uri $Parameters.Uri -UseBasicParsing -OutFile $cliInstallerPath
+        & $cliInstallerPath
+    } finally {
+        Remove-Item -LiteralPath $cliInstallerPath -Force -ErrorAction SilentlyContinue
+    }
 }
 
 try {
