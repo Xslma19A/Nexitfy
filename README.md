@@ -16,7 +16,9 @@ Nexitfy is an independently maintained Spotify customization toolkit derived fro
 - [x] Bundle repository manifests, current snippets, and the current blacklist into a local snapshot.
 - [x] Remove runtime GitHub topic searches, runtime manifest downloads, and automatic Marketplace release checks.
 - [x] Pin raw GitHub resource URLs to immutable commit SHAs where the manifest exposes a resolvable ref.
-- [ ] Review the external code/style URLs listed in `Marketplace/source/resources/frozen-catalog.json` under `external_code_resources`; these are still served by third-party hosts and may change independently.
+- [x] Configure manual and tag-triggered release publishing with SHA256SUMS for CLI and Marketplace archives.
+- [ ] Publish the next checksummed release and test installation on a clean Windows machine.
+- [ ] Review and pin or vendor the external code/style URLs listed in `Marketplace/source/resources/frozen-catalog.json` under `external_code_resources`; these are still served by third-party hosts and may change independently.
 - [ ] Test the frozen Marketplace in a clean Spotify/Windows installation.
 
 The frozen catalog currently contains 844 unique repositories and 1,099 manifests: 564 extension-topic repositories, 220 theme-topic repositories, and 66 app-topic repositories. It also contains 93 snippets and 35 blacklist entries. A repository can appear in more than one category.
