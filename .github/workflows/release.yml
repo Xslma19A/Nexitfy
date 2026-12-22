@@ -14,7 +14,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: nexitfy-release-${{ github.ref }}
+  # Serialize tag pushes and manual releases through the same publisher.
+  group: nexitfy-release-publisher
   cancel-in-progress: false
 
 jobs:
