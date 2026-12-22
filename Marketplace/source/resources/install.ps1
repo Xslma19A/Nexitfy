@@ -108,12 +108,12 @@ try {
     Invoke-WebRequest -Uri "$releaseBase/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
 
     $checksumEntry = Get-Content -LiteralPath $checksumPath | Where-Object {
-        $_ -match '^\\s*([0-9a-fA-F]{64})\\s+\\*?marketplace\\.zip\\s*$'
+        $_ -match '^\s*([0-9a-fA-F]{64})\s+\\*?marketplace\.zip\s*$'
     } | Select-Object -First 1
     if (-not $checksumEntry) {
         throw 'SHA256 checksum for marketplace.zip was not found in the release.'
     }
-    $expectedHash = [regex]::Match($checksumEntry, '^\\s*([0-9a-fA-F]{64})').Groups[1].Value
+    $expectedHash = [regex]::Match($checksumEntry, '^\s*([0-9a-fA-F]{64})').Groups[1].Value
     $actualHash = (Get-FileHash -LiteralPath $marketArchivePath -Algorithm SHA256).Hash
     if (-not [string]::Equals($expectedHash, $actualHash, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Marketplace ZIP checksum verification failed; the existing installation was left untouched.'
@@ -123,8 +123,8 @@ try {
     $zip = [System.IO.Compression.ZipFile]::OpenRead($marketArchivePath)
     try {
         foreach ($entry in $zip.Entries) {
-            $entryName = $entry.FullName.Replace('\\', '/')
-            if ($entryName.StartsWith('/') -or $entryName -match '(^|/)\\.\\.(/|$)' -or $entryName -match '^[A-Za-z]:') {
+            $entryName = $entry.FullName.Replace('\', '/')
+            if ($entryName.StartsWith('/') -or $entryName -match '(^|/)\.\.(/|$)' -or $entryName -match '^[A-Za-z]:') {
                 throw "Marketplace archive contains an unsafe path: $($entry.FullName)"
             }
         }
