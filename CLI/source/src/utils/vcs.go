@@ -16,23 +16,7 @@ import (
 
 const maxReleaseMetadataSize = 1 << 20
 
-var releaseTagPattern = regexp.MustCompile(`^[0-9]+\\.[0-9]+\\.[0-9]+package utils
-
-import (
-	"bufio"
-	"encoding/hex"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"io"
-	"net/http"
-	"path/filepath"
-	"regexp"
-	"strings"
-	"time"
-)
-
-)
+var releaseTagPattern = regexp.MustCompile("^[0-9]+\\\\.[0-9]+\\\\.[0-9]+$")
 
 type GithubRelease struct {
 	TagName string `json:"tag_name"`
@@ -88,7 +72,7 @@ func FetchLatestTag() (string, error) {
 
 	tag := strings.TrimPrefix(release.TagName, "v")
 	if !releaseTagPattern.MatchString(tag) {
-		return "", errors.New("GitHub release has an unsafe tag name")
+		return "", errors.New("GitHub release has an invalid semantic version tag")
 	}
 	return tag, nil
 }
