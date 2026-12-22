@@ -35470,5 +35470,757 @@
       "code": ".main-globalNav-browseButtonWrapper { display: none !important }",
       "preview": "resources/assets/snippets/remove-browse.png"
     }
+  ],
+  "external_code_resources": [
+    {
+      "repository": "NMWplays/Liquid-Lyrics",
+      "field": "main",
+      "url": "https://nmwplays.github.io/Liquid-Lyrics/liquid-lyrics.js"
+    },
+    {
+      "repository": "Bergbok/Spicetify-Creations",
+      "field": "main",
+      "url": "https://github.com/Bergbok/Spicetify-Creations/releases/download/auto-skip-tracks-by-duration-v1.0.0/auto-skip-tracks-by-duration.js"
+    },
+    {
+      "repository": "adainstarks/PioneerVFD",
+      "field": "usercss",
+      "url": "https://adainstarks.github.io/PioneerVFD/Themes/PioneerVFD/user.marketplace.v5.4.0.css"
+    },
+    {
+      "repository": "adainstarks/PioneerVFD",
+      "field": "include",
+      "url": "https://adainstarks.github.io/PioneerVFD/Extensions/pioneerVFD.marketplace.v5.4.0.js"
+    },
+    {
+      "repository": "sanoojes/spicetify-extensions",
+      "field": "main",
+      "url": "https://cdn.jsdelivr.net/gh/sanoojes/spicetify-extensions@latest/LibX-Reborn/src/LibX-Reborn.js"
+    },
+    {
+      "repository": "sanoojes/spicetify-extensions",
+      "field": "main",
+      "url": "https://cdn.jsdelivr.net/gh/sanoojes/spicetify-extensions@latest/mix-url-fixer/mix-url-fixer.js"
+    },
+    {
+      "repository": "sanoojes/spicetify-extensions",
+      "field": "main",
+      "url": "https://cdn.jsdelivr.net/gh/sanoojes/spicetify-extensions@latest/where-now-playing/dist/where-now-playing.js"
+    },
+    {
+      "repository": "sanoojes/Lucid-Lyrics",
+      "field": "main",
+      "url": "https://lucid-lyrics.sanooj.uk/spice/lucid-lyrics.js"
+    },
+    {
+      "repository": "SrPictus/Pic-studio",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/SrPictus/Pic-studio@main/themes/frutiger-aero/theme.js"
+    },
+    {
+      "repository": "SrPictus/Pic-studio",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/SrPictus/Pic-studio@main/themes/scene/theme.js"
+    },
+    {
+      "repository": "SrPictus/Pic-studio",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/SrPictus/Pic-studio@main/themes/vice-sunset/theme.js"
+    },
+    {
+      "repository": "SrPictus/Pic-studio",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/SrPictus/Pic-studio@main/themes/starry-night/theme.js"
+    },
+    {
+      "repository": "SrPictus/Pic-studio",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/SrPictus/Pic-studio@main/themes/vitral/theme.js"
+    },
+    {
+      "repository": "AdrianDieDose/smartNext",
+      "field": "main",
+      "url": "https://cdn.jsdelivr.net/gh/AdrianDieDose/SmartNext@main/smartNext.js"
+    },
+    {
+      "repository": "Lourixes/turntable-negative",
+      "field": "include",
+      "url": "https://lourixes.github.io/turntable-negative/theme/theme.js"
+    },
+    {
+      "repository": "Lourixes/turntable-negative",
+      "field": "include",
+      "url": "https://lourixes.github.io/turntable-negative/extensions/duotone-covers.js"
+    },
+    {
+      "repository": "Lourixes/turntable-negative",
+      "field": "include",
+      "url": "https://lourixes.github.io/turntable-negative/extensions/accent-fixups.js"
+    },
+    {
+      "repository": "Lourixes/turntable-negative",
+      "field": "include",
+      "url": "https://lourixes.github.io/turntable-negative/extensions/hide-videos.js"
+    },
+    {
+      "repository": "Lourixes/turntable-negative",
+      "field": "include",
+      "url": "https://lourixes.github.io/turntable-negative/extensions/npv-collapse.js"
+    },
+    {
+      "repository": "Lourixes/turntable-negative",
+      "field": "include",
+      "url": "https://lourixes.github.io/turntable-negative/extensions/playbar-track-options.js"
+    },
+    {
+      "repository": "Lourixes/turntable-negative",
+      "field": "include",
+      "url": "https://lourixes.github.io/turntable-negative/extensions/home-lazy-shelves.js"
+    },
+    {
+      "repository": "Lourixes/turntable-negative",
+      "field": "include",
+      "url": "https://lourixes.github.io/turntable-negative/extensions/browse-calm-cards.js"
+    },
+    {
+      "repository": "okgutta/Kotoba-Lyrics",
+      "field": "main",
+      "url": "https://github.com/okgutta/Kotoba-Lyrics/releases/latest/download/kotoba-lyrics.js"
+    },
+    {
+      "repository": "mr-docuforge/SteamDiesel_Theme",
+      "field": "include",
+      "url": "https://mr-docuforge.github.io/SteamDiesel_Theme/steamdiesel-chronograph.js"
+    },
+    {
+      "repository": "cawiworld/cawilyrics",
+      "field": "main",
+      "url": "https://cawiworld.github.io/cawilyrics/CaWiLyrics.js"
+    },
+    {
+      "repository": "AdrianDieDose/SmartVis",
+      "field": "main",
+      "url": "https://cdn.jsdelivr.net/gh/AdrianDieDose/SmartVis@master/smartvis.js"
+    },
+    {
+      "repository": "nimsandu/spicetify-bloom",
+      "field": "usercss",
+      "url": "https://nimsandu.github.io/spicetify-bloom/src/user.css"
+    },
+    {
+      "repository": "nimsandu/spicetify-bloom",
+      "field": "schemes",
+      "url": "https://nimsandu.github.io/spicetify-bloom/src/color.ini"
+    },
+    {
+      "repository": "nimsandu/spicetify-bloom",
+      "field": "include",
+      "url": "https://nimsandu.github.io/spicetify-bloom/src/theme.js"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "usercss",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/user.css"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "schemes",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/color.ini"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "include",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/theme.js"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "usercss",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/v2/user.css"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "schemes",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/v2/color.ini"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "include",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/v2/theme.js"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "usercss",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/v1/user.css"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "schemes",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/v1/color.ini"
+    },
+    {
+      "repository": "sanoojes/spicetify-lucid",
+      "field": "include",
+      "url": "https://spicetify-lucid.sanooj.uk/spice/v1/theme.js"
+    },
+    {
+      "repository": "Astromations/Hazy",
+      "field": "usercss",
+      "url": "https://cdn.jsdelivr.net/gh/astromations/hazy/app.css"
+    },
+    {
+      "repository": "Astromations/Hazy",
+      "field": "schemes",
+      "url": "https://cdn.jsdelivr.net/gh/astromations/hazy/color.ini"
+    },
+    {
+      "repository": "Astromations/Hazy",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/astromations/hazy/hazy.js"
+    },
+    {
+      "repository": "Ingan121/WMPotify",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/Ingan121/WMPotify@refs/heads/master/theme/dist/theme.js"
+    },
+    {
+      "repository": "Ingan121/WMPotify",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/Ingan121/WMPotify@refs/heads/prerelease/theme/dist/theme.js"
+    },
+    {
+      "repository": "NMWplays/Liquify",
+      "field": "usercss",
+      "url": "https://nmwplays.github.io/Liquify/user.css"
+    },
+    {
+      "repository": "NMWplays/Liquify",
+      "field": "include",
+      "url": "https://nmwplays.github.io/Liquify/theme.js"
+    },
+    {
+      "repository": "NMWplays/Liquify",
+      "field": "usercss",
+      "url": "https://rawcdn.githack.com/NMWplays/Liquify/V1/user.css"
+    },
+    {
+      "repository": "NMWplays/Liquify",
+      "field": "schemes",
+      "url": "https://rawcdn.githack.com/NMWplays/Liquify/V1/color.ini"
+    },
+    {
+      "repository": "NMWplays/Liquify",
+      "field": "include",
+      "url": "https://rawcdn.githack.com/NMWplays/Liquify/V1/theme.js"
+    },
+    {
+      "repository": "NMWplays/Liquify",
+      "field": "include",
+      "url": "https://rawcdn.githack.com/NMWplays/Liquify/V1/liquify-settings.js"
+    },
+    {
+      "repository": "SkenSMasteR/SpoTUI",
+      "field": "usercss",
+      "url": "https://cdn.jsdelivr.net/gh/SkenSMasteR/SpoTUI@aux/spotui/bundled/latest/user.css"
+    },
+    {
+      "repository": "SkenSMasteR/SpoTUI",
+      "field": "schemes",
+      "url": "https://cdn.jsdelivr.net/gh/SkenSMasteR/SpoTUI@aux/spotui/bundled/latest/color.ini"
+    },
+    {
+      "repository": "SkenSMasteR/SpoTUI",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/SkenSMasteR/SpoTUI@aux/spotui/bundled/latest/theme.js"
+    },
+    {
+      "repository": "NMWplays/Glowify",
+      "field": "usercss",
+      "url": "https://nmwplays.github.io/Glowify/user.css"
+    },
+    {
+      "repository": "NMWplays/Glowify",
+      "field": "include",
+      "url": "https://nmwplays.github.io/Glowify/theme.js"
+    },
+    {
+      "repository": "NMWplays/Glowify",
+      "field": "usercss",
+      "url": "https://rawcdn.githack.com/NMWplays/Glowify/V1/user.css"
+    },
+    {
+      "repository": "NMWplays/Glowify",
+      "field": "schemes",
+      "url": "https://rawcdn.githack.com/NMWplays/Glowify/V1/color.ini"
+    },
+    {
+      "repository": "NMWplays/Glowify",
+      "field": "include",
+      "url": "https://rawcdn.githack.com/NMWplays/Glowify/V1/theme.js"
+    },
+    {
+      "repository": "NMWplays/Glowify",
+      "field": "include",
+      "url": "https://rawcdn.githack.com/NMWplays/Glowify/V1/glowify-settings.js"
+    },
+    {
+      "repository": "sanoojes/spicetify-glassify",
+      "field": "usercss",
+      "url": "https://spicetify-glassify.sanooj.uk/spice/user.css"
+    },
+    {
+      "repository": "sanoojes/spicetify-glassify",
+      "field": "schemes",
+      "url": "https://spicetify-glassify.sanooj.uk/spice/color.ini"
+    },
+    {
+      "repository": "sanoojes/spicetify-glassify",
+      "field": "include",
+      "url": "https://spicetify-glassify.sanooj.uk/spice/theme.js"
+    },
+    {
+      "repository": "mcloudHQ/mcloud",
+      "field": "include",
+      "url": "https://mcloudhq.github.io/mcloud/theme.js"
+    },
+    {
+      "repository": "sanoojes/Spicetify-ShadeX",
+      "field": "usercss",
+      "url": "https://cdn.jsdelivr.net/gh/sanoojes/Spicetify-ShadeX@main/src/user.css"
+    },
+    {
+      "repository": "sanoojes/Spicetify-ShadeX",
+      "field": "schemes",
+      "url": "https://cdn.jsdelivr.net/gh/sanoojes/Spicetify-ShadeX@main/src/color.ini"
+    },
+    {
+      "repository": "sanoojes/Spicetify-ShadeX",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/sanoojes/Spicetify-ShadeX@main/src/theme.js"
+    },
+    {
+      "repository": "Adrien5902/SpicetifyCat",
+      "field": "include",
+      "url": "https://adrien5902.github.io/SpicetifyCat/theme.js"
+    },
+    {
+      "repository": "eroxmerox/AmbientGlass",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/eroxmerox/AmbientGlass@main/theme.js"
+    },
+    {
+      "repository": "sanoojes/spicetify-colorful",
+      "field": "usercss",
+      "url": "https://cdn.jsdelivr.net/gh/sanoojes/spicetify-colorful@main/src/user.css"
+    },
+    {
+      "repository": "sanoojes/spicetify-colorful",
+      "field": "schemes",
+      "url": "https://cdn.jsdelivr.net/gh/sanoojes/spicetify-colorful@main/src/color.ini"
+    },
+    {
+      "repository": "fdeox/termspot",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/fdeox/termspot@main/theme.js"
+    },
+    {
+      "repository": "nukedrust-pixel/Rhythia",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/nukedrust-pixel/Rhythia@main/theme.js"
+    },
+    {
+      "repository": "brutaltobko/monostar",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/brutaltobko/monostar@main/Monostar/theme.js"
+    },
+    {
+      "repository": "GiulioFreitaS/aura-spotify",
+      "field": "include",
+      "url": "https://giuliofreitas.github.io/aura-spotify/aura.js"
+    },
+    {
+      "repository": "me974974/CyberNight",
+      "field": "usercss",
+      "url": "https://me974974.github.io/CyberNight/user.css"
+    },
+    {
+      "repository": "me974974/CyberNight",
+      "field": "include",
+      "url": "https://me974974.github.io/CyberNight/theme.js"
+    },
+    {
+      "repository": "me974974/CyberNight",
+      "field": "include",
+      "url": "https://me974974.github.io/CyberNight/dynamic-bg.js"
+    },
+    {
+      "repository": "Raitofod/spicetify-apple-music-liquid-glass",
+      "field": "include",
+      "url": "https://raitofod.github.io/spicetify-apple-music-liquid-glass/AppleMusic/theme.js"
+    },
+    {
+      "repository": "streetraceing/luminous",
+      "field": "usercss",
+      "url": "https://streetraceing.github.io/luminous/release/user.css?version=2.4.8"
+    },
+    {
+      "repository": "streetraceing/luminous",
+      "field": "include",
+      "url": "https://streetraceing.github.io/luminous/release/theme.js?version=2.4.8"
+    },
+    {
+      "repository": "blavkice/spicetify-glassy",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/blavkice/spicetify-glassy@main/theme.js"
+    },
+    {
+      "repository": "Filiann-n/Expressify",
+      "field": "include",
+      "url": "https://filiann-n.github.io/Expressify/theme.js"
+    },
+    {
+      "repository": "afonsoamaro/spicetify-winamp-classic",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/afonsoamaro/spicetify-winamp-classic@main/theme.js"
+    },
+    {
+      "repository": "MattRvfl/IOS26.EDAWARD",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/MattRvfl/IOS26.EDAWARD@master/theme.js"
+    },
+    {
+      "repository": "Alex-Scuf/Cleanest",
+      "field": "include",
+      "url": "https://alex-scuf.github.io/Cleanest/theme.js"
+    },
+    {
+      "repository": "y2kbeatzz-dot/Solstice",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/y2kbeatzz-dot/Solstice@9acfe2fbf70fc5ec2bccddb40ce0ed4764fdec74/theme.js"
+    },
+    {
+      "repository": "amauryca/Spotify-Xbox-Theme",
+      "field": "include",
+      "url": "https://amauryca.github.io/Spotify-Xbox-Theme/marketplace/theme.js"
+    },
+    {
+      "repository": "luuuwuly/Pinkbyte",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/luuuwuly/Pinkbyte@main/theme.js"
+    },
+    {
+      "repository": "Myzgar/spicetify-theme-nyx",
+      "field": "include",
+      "url": "https://myzgar.github.io/spicetify-theme-nyx/Nyx/theme.js"
+    },
+    {
+      "repository": "mfayaadh/spicetify-persona",
+      "field": "include",
+      "url": "https://mfayaadh.github.io/spicetify-persona/Persona4/theme.js"
+    },
+    {
+      "repository": "Carlitos999yt/StarryNight-Repair-New-Version",
+      "field": "include",
+      "url": "https://carlitos999yt.github.io/StarryNight-Repair-New-Version/theme.js"
+    },
+    {
+      "repository": "reesvarney/spicetify-dynamic-theme",
+      "field": "include",
+      "url": "https://reesvarney.github.io/spicetify-dynamic-theme/theme.js"
+    },
+    {
+      "repository": "AliCool412/Spicetify-Mica",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/AliCool412/Spicetify-Mica@main/theme.js"
+    },
+    {
+      "repository": "matthewwoolley4/glass-palette",
+      "field": "usercss",
+      "url": "https://cdn.jsdelivr.net/gh/matthewwoolley4/glass-palette@v1.1.6/dist/GlassPalette/user.css"
+    },
+    {
+      "repository": "matthewwoolley4/glass-palette",
+      "field": "schemes",
+      "url": "https://cdn.jsdelivr.net/gh/matthewwoolley4/glass-palette@v1.1.6/dist/GlassPalette/color.ini"
+    },
+    {
+      "repository": "matthewwoolley4/glass-palette",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/matthewwoolley4/glass-palette@v1.1.6/dist/GlassPalette/theme.js"
+    },
+    {
+      "repository": "Karlos005/spicetify-glasshome",
+      "field": "include",
+      "url": "https://karlos005.github.io/spicetify-glasshome/theme/theme.js"
+    },
+    {
+      "repository": "skeptical08/Retrograde",
+      "field": "include",
+      "url": "https://skeptical08.github.io/Retrograde/dist/Retrograde/theme.js"
+    },
+    {
+      "repository": "SouRyan/SpoTUI-By-SouRyan",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/SouRyan/SpoTUI-By-SouRyan@master/theme.js"
+    },
+    {
+      "repository": "Zknar/Spotinamp-Retro",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/Zknar/Spotinamp-Retro@3218bec/Spotinamp-Retro/theme.js"
+    },
+    {
+      "repository": "IndianStalker/pyaar",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/IndianStalker/pyaar@0c9530c8384492a6d9edb8a48b5cb0c5988afe2b/Pyaar/theme.js"
+    },
+    {
+      "repository": "jesuisban22-code/spicetify-terminal",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/jesuisban22-code/spicetify-terminal@main/theme.js"
+    },
+    {
+      "repository": "sanoojes/better-bloom",
+      "field": "usercss",
+      "url": "https://sanooj.is-a.dev/Spicetify-Lucid/src/user.css"
+    },
+    {
+      "repository": "sanoojes/better-bloom",
+      "field": "schemes",
+      "url": "https://sanooj.is-a.dev/Spicetify-Lucid/src/color.ini"
+    },
+    {
+      "repository": "sanoojes/better-bloom",
+      "field": "include",
+      "url": "https://sanooj.is-a.dev/Spicetify-Lucid/src/theme.js"
+    },
+    {
+      "repository": "Biilow/spicetify-glass-flood",
+      "field": "include",
+      "url": "https://biilow.github.io/spicetify-glass-flood/theme.js"
+    },
+    {
+      "repository": "rodrigohsr/spicetify-i-love-blue",
+      "field": "include",
+      "url": "https://rodrigohsr.github.io/spicetify-i-love-blue/Extensions/metroLikedSongsCollage.js"
+    },
+    {
+      "repository": "rodrigohsr/spicetify-i-love-blue",
+      "field": "include",
+      "url": "https://rodrigohsr.github.io/spicetify-i-love-blue/Extensions/metroInlineLyrics.js"
+    },
+    {
+      "repository": "aoi1231/spicetify-theme-frutigeraero",
+      "field": "include",
+      "url": "https://aoi1231.github.io/spicetify-theme-frutigeraero/theme.js"
+    },
+    {
+      "repository": "kailingma/spicetify-serenade",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/kailingma/spicetify-serenade@main/theme.js"
+    },
+    {
+      "repository": "Kehazy/Harmonie",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/Kehazy/Harmonie@main/theme/theme.js"
+    },
+    {
+      "repository": "ElGhamryy/spotify-frosted-glass-theme",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/ElGhamryy/spotify-frosted-glass-theme@main/dist/Glass/theme.js"
+    },
+    {
+      "repository": "AliCool412/Spicetify-Acrylic",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/AliCool412/Spicetify-Acrylic@main/theme.js"
+    },
+    {
+      "repository": "pedro-seis/blue-maniac",
+      "field": "include",
+      "url": "https://pedro-seis.github.io/blue-maniac/theme.js"
+    },
+    {
+      "repository": "GregJVDR/spicetify-gta6",
+      "field": "usercss",
+      "url": "https://gregjvdr.github.io/spicetify-gta6/user.css"
+    },
+    {
+      "repository": "GregJVDR/spicetify-gta6",
+      "field": "include",
+      "url": "https://gregjvdr.github.io/spicetify-gta6/theme.js"
+    },
+    {
+      "repository": "VictorGugug/Clair-Theme",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/VictorGugug/Clair-Theme@master/theme.js"
+    },
+    {
+      "repository": "VikrantRuhela/Spicetify-Sakura-Theme",
+      "field": "include",
+      "url": "https://vikrantruhela.github.io/Spicetify-Sakura-Theme/theme.js"
+    },
+    {
+      "repository": "pdrccx/spicetify-neon-vfd",
+      "field": "include",
+      "url": "https://pdrccx.github.io/spicetify-neon-vfd/NeonVFD/theme.js"
+    },
+    {
+      "repository": "AlejandroPD05/spicetify-ultraclean",
+      "field": "include",
+      "url": "https://alejandropd05.github.io/spicetify-ultraclean/theme.js"
+    },
+    {
+      "repository": "negahs420/graphite-spicetify-theme",
+      "field": "include",
+      "url": "https://negahs420.github.io/graphite-spicetify-theme/Extensions/graphite-snake.js"
+    },
+    {
+      "repository": "KryptexPvP/spicetify-frostpane",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/KryptexPvP/spicetify-frostpane@main/Frostpane/theme.js"
+    },
+    {
+      "repository": "pedro-seis/coquette",
+      "field": "include",
+      "url": "https://pedro-seis.github.io/coquette/theme.js"
+    },
+    {
+      "repository": "aoi1231/spicetify-theme-neoncity",
+      "field": "include",
+      "url": "https://aoi1231.github.io/spicetify-theme-neoncity/theme.js"
+    },
+    {
+      "repository": "VGcoderBr/Glass",
+      "field": "include",
+      "url": "https://vgcoderbr.github.io/Glass/theme.js"
+    },
+    {
+      "repository": "pavywesa123/StarryNight-Plus",
+      "field": "usercss",
+      "url": "https://pavywesa123.github.io/StarryNight-Plus/user.css?v=33"
+    },
+    {
+      "repository": "pavywesa123/StarryNight-Plus",
+      "field": "schemes",
+      "url": "https://pavywesa123.github.io/StarryNight-Plus/color.ini?v=33"
+    },
+    {
+      "repository": "pavywesa123/StarryNight-Plus",
+      "field": "include",
+      "url": "https://pavywesa123.github.io/StarryNight-Plus/theme.js?v=33"
+    },
+    {
+      "repository": "RealIcy/spicetify-apple-theme",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/RealIcy/spicetify-apple-theme@main/theme.js"
+    },
+    {
+      "repository": "himanishcreatedhimanish/pretty-girls-love-pink",
+      "field": "include",
+      "url": "https://himanish245.github.io/pretty-girls-love-pink/pretty-girls-love-pink/theme.js"
+    },
+    {
+      "repository": "1osamma/spicetify-cupertino",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/1osamma/spicetify-cupertino@main/Cupertino/theme.js"
+    },
+    {
+      "repository": "ciagnij/opal-glass",
+      "field": "include",
+      "url": "https://ciagnij.github.io/opal-glass/Opal-Glass/theme.js"
+    },
+    {
+      "repository": "arkthur/spicetify-theme-autolightswitch",
+      "field": "include",
+      "url": "https://arkthur.github.io/spicetify-theme-autolightswitch/theme/theme.js"
+    },
+    {
+      "repository": "catthode/spicetify",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/catthode/spicetify@main/Catthode/theme.js"
+    },
+    {
+      "repository": "Pendiiii/rose-hifi",
+      "field": "include",
+      "url": "https://pendiiii.github.io/rose-hifi/RoseHiFi/theme.js"
+    },
+    {
+      "repository": "uonknomew/relay-for-lucid",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/uonknomew/relay-for-lucid@aab8d98d8becd2ea7074326436117c6fdcfbd1a4/relay.js"
+    },
+    {
+      "repository": "bodlasahith/spicetify-shard-theme",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/bodlasahith/spicetify-shard-theme@main/theme.js"
+    },
+    {
+      "repository": "makkiattooo/obsidian-spicetify",
+      "field": "include",
+      "url": "https://makkiattooo.github.io/obsidian-spicetify/theme.js"
+    },
+    {
+      "repository": "Shion6491/Spicetify-shion-theme",
+      "field": "usercss",
+      "url": "https://cdn.jsdelivr.net/gh/Shion6491/Spicetify-shion-theme@main/user.css"
+    },
+    {
+      "repository": "Shion6491/Spicetify-shion-theme",
+      "field": "schemes",
+      "url": "https://cdn.jsdelivr.net/gh/Shion6491/Spicetify-shion-theme@438dd5427a934c00b011915cbd6da237dbf7719e/color.ini"
+    },
+    {
+      "repository": "Shion6491/Spicetify-shion-theme",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/Shion6491/Spicetify-shion-theme@main/theme.js"
+    },
+    {
+      "repository": "ItsBillyBruhh/ModernGamer",
+      "field": "include",
+      "url": "https://itsbillybruhh.github.io/ModernGamer/theme.js"
+    },
+    {
+      "repository": "VoidCrowned/spicetify-theme-the-void",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/VoidCrowned/spicetify-theme-the-void@main/theme/theme.js"
+    },
+    {
+      "repository": "issacleral/aura-glass-spicetify",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/issacleral/aura-glass-spicetify@main/theme.js"
+    },
+    {
+      "repository": "SealStudioIguess/void-spicetify",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/SealStudioIguess/void-spicetify@main/theme.js"
+    },
+    {
+      "repository": "Sobrukai404/the-grid",
+      "field": "include",
+      "url": "https://sobrukai404.github.io/the-grid/theme.js"
+    },
+    {
+      "repository": "KaiFlufftail/Determination",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/KaiFlufftail/Determination@main/select-sound.js"
+    },
+    {
+      "repository": "superC12/spicetify-juxtaposed",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/superC12/spicetify-juxtaposed@main/theme.js"
+    },
+    {
+      "repository": "snwyyqns/Sonora",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/snwyyqns/Sonora@main/theme.js"
+    },
+    {
+      "repository": "ell1zv4/calma-spicetify",
+      "field": "include",
+      "url": "https://ell1zv4.github.io/calma-spicetify/theme.js"
+    },
+    {
+      "repository": "XCreativeNameX/nova-spicetify",
+      "field": "include",
+      "url": "https://cdn.jsdelivr.net/gh/XCreativeNameX/nova-spicetify@main/theme/theme.js"
+    }
   ]
 }
