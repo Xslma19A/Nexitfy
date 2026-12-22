@@ -257,10 +257,10 @@ function Install-Spicetify {
       $cssHadOriginal = Test-Path -LiteralPath $cssPath -PathType Leaf
       $cssWasReplaced = $false
       if (Test-Path -LiteralPath $newCssPath) {
-        if ($cssHadOriginal) {
-          Move-Item -LiteralPath $cssPath -Destination $oldCssPath -Force
-        }
         try {
+          if ($cssHadOriginal) {
+            Move-Item -LiteralPath $cssPath -Destination $oldCssPath -Force
+          }
           Move-Item -LiteralPath $newCssPath -Destination $cssPath -Force
           $cssWasReplaced = $true
         } catch {
@@ -269,6 +269,7 @@ function Install-Spicetify {
             Move-Item -LiteralPath $oldExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
           }
           if (Test-Path -LiteralPath $oldCssPath) {
+            Remove-Item -LiteralPath $cssPath -Force -ErrorAction SilentlyContinue
             Move-Item -LiteralPath $oldCssPath -Destination $cssPath -Force
           }
           throw
@@ -277,14 +278,20 @@ function Install-Spicetify {
 
       $jsHelperPath = Join-Path $spicetifyFolderPath 'jsHelper'
       Remove-Item -LiteralPath $oldJsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
-      if (Test-Path -LiteralPath $jsHelperPath) {
-        Move-Item -LiteralPath $jsHelperPath -Destination $oldJsHelperPath -Force
-      }
+      $jsHelperMoved = $false
+      $newJsHelperInstalled = $false
       try {
+        if (Test-Path -LiteralPath $jsHelperPath) {
+          Move-Item -LiteralPath $jsHelperPath -Destination $oldJsHelperPath -Force
+          $jsHelperMoved = $true
+        }
         Move-Item -LiteralPath $newJsHelperPath -Destination $jsHelperPath -Force
+        $newJsHelperInstalled = $true
       } catch {
-        Remove-Item -LiteralPath $jsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
-        if (Test-Path -LiteralPath $oldJsHelperPath) {
+        if ($newJsHelperInstalled -or -not $jsHelperMoved) {
+          Remove-Item -LiteralPath $jsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        if ($jsHelperMoved -and (Test-Path -LiteralPath $oldJsHelperPath)) {
           Move-Item -LiteralPath $oldJsHelperPath -Destination $jsHelperPath -Force
         }
         Remove-Item -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force -ErrorAction SilentlyContinue
