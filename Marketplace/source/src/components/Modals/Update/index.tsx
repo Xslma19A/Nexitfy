@@ -6,12 +6,16 @@ function UpdateModal(): React.ReactElement {
   return (
     <div id="marketplace-update-container">
       <div id="marketplace-update-description">
-        <h4>Marketplace catalog is frozen in this Nexitfy build.</h4>
+        <h4>Nexitfy Marketplace v{MARKETPLACE_VERSION}</h4>
         <p>
-          The themes, extensions, apps, and snippets in this build stay fixed. New upstream Marketplace entries
-          will not be fetched automatically.
+          Marketplace is released and updated independently from the Nexitfy CLI. Its bundled catalog remains a
+          reviewed snapshot and does not fetch new repository listings automatically.
         </p>
-        <p>Catalog version: {MARKETPLACE_VERSION}</p>
+        <p>To install or update Marketplace on Windows, run this in PowerShell:</p>
+        <pre>
+          <code>irm https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.ps1 | iex</code>
+        </pre>
+        <p>Update the Nexitfy CLI separately by running: <code>nexitfy update</code>.</p>
       </div>
     </div>
   );

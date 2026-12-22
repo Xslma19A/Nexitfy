@@ -1,6 +1,9 @@
 [CmdletBinding()]
 param(
     [Parameter()]
+    [string]$Version,
+
+    [Parameter()]
     [switch]$BypassAdmin
 )
 
@@ -45,18 +48,16 @@ function Invoke-SpicetifyWithOutput {
 Write-Host -Object 'Setting up Nexitfy Marketplace...' -ForegroundColor 'Cyan'
 
 if (-not (Get-Command -Name 'nexitfy' -ErrorAction 'SilentlyContinue')) {
-    Write-Host -Object 'Nexitfy CLI not found.' -ForegroundColor 'Yellow'
-    Write-Host -Object 'Installing it for you...' -ForegroundColor 'Cyan'
-    $Parameters = @{
-        Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/CLI/source/install.ps1'
-        UseBasicParsing = $true
-    }
+    Write-Host -Object 'Nexitfy CLI not found. Installing the standalone CLI first...' -ForegroundColor 'Yellow'
     $cliInstallerPath = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-cli-install-$([guid]::NewGuid().ToString('N')).ps1"
     try {
-        Invoke-WebRequest -Uri $Parameters.Uri -UseBasicParsing -OutFile $cliInstallerPath
+        Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/CLI/source/install.ps1' -UseBasicParsing -OutFile $cliInstallerPath
         & $cliInstallerPath
     } finally {
         Remove-Item -LiteralPath $cliInstallerPath -Force -ErrorAction SilentlyContinue
+    }
+    if (-not (Get-Command -Name 'nexitfy' -ErrorAction 'SilentlyContinue')) {
+        throw 'Nexitfy CLI installation did not complete. Marketplace cannot continue without Nexitfy.'
     }
 }
 
@@ -102,18 +103,40 @@ try {
 
     New-Item -Path $marketParentPath, $marketThemePath -ItemType Directory -Force -ErrorAction Stop | Out-Null
 
-    Write-Host -Object 'Downloading Marketplace...' -ForegroundColor 'Cyan'
-    $releaseBase = 'https://github.com/Xslma19A/Nexitfy/releases/latest/download'
-    Invoke-WebRequest -Uri "$releaseBase/marketplace.zip" -UseBasicParsing -OutFile $marketArchivePath
+    if ($Version) {
+        $targetVersion = $Version.TrimStart('v')
+        if ($targetVersion -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Invalid Nexitfy Marketplace version: $Version. Expected format: 1.2.3"
+        }
+        $releaseTag = "marketplace-v$targetVersion"
+    } else {
+        Write-Host -Object 'Fetching the latest Nexitfy Marketplace version...' -ForegroundColor 'Cyan'
+        $releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/Xslma19A/Nexitfy/releases?per_page=100'
+        $latestRelease = $releases |
+            Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -match '^marketplace-v\d+\.\d+\.\d+$' } |
+            Sort-Object { [datetime]$_.published_at } -Descending |
+            Select-Object -First 1
+        if (-not $latestRelease) {
+            throw 'No stable Nexitfy Marketplace release was found. CLI releases are intentionally ignored.'
+        }
+        $releaseTag = $latestRelease.tag_name
+        $targetVersion = $releaseTag -replace '^marketplace-v', ''
+    }
+
+    $assetName = "nexitfy-marketplace-$targetVersion.zip"
+    Write-Host -Object "Downloading Nexitfy Marketplace v$targetVersion..." -ForegroundColor 'Cyan'
+    $releaseBase = "https://github.com/Xslma19A/Nexitfy/releases/download/$releaseTag"
+    Invoke-WebRequest -Uri "$releaseBase/$assetName" -UseBasicParsing -OutFile $marketArchivePath
     Invoke-WebRequest -Uri "$releaseBase/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
 
+    $checksumPattern = '^\s*([0-9a-fA-F]{64})\s+\*?' + [regex]::Escape($assetName) + '\s*$'
     $checksumEntry = Get-Content -LiteralPath $checksumPath | Where-Object {
-        $_ -match '^\s*([0-9a-fA-F]{64})\s+\*?marketplace\.zip\s*$'
+        $_ -match $checksumPattern
     } | Select-Object -First 1
     if (-not $checksumEntry) {
-        throw 'SHA256 checksum for marketplace.zip was not found in the release.'
+        throw "SHA256 checksum for $assetName was not found in the Marketplace release."
     }
-    $expectedHash = [regex]::Match($checksumEntry, '^\s*([0-9a-fA-F]{64})').Groups[1].Value
+    $expectedHash = [regex]::Match($checksumEntry, $checksumPattern).Groups[1].Value
     $actualHash = (Get-FileHash -LiteralPath $marketArchivePath -Algorithm SHA256).Hash
     if (-not [string]::Equals($expectedHash, $actualHash, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Marketplace ZIP checksum verification failed; the existing installation was left untouched.'

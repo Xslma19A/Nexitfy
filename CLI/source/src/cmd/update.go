@@ -17,7 +17,7 @@ import (
 const maxReleaseAssetSize int64 = 100 << 20
 
 func Update(currentVersion string) bool {
-	tagName, err := utils.FetchLatestTag()
+	releaseTag, tagName, err := utils.FetchLatestCLIRelease()
 	if err != nil {
 		utils.PrintError("Cannot fetch latest release info")
 		utils.PrintError(err.Error())
@@ -44,9 +44,9 @@ func Update(currentVersion string) bool {
 		extension = ".zip"
 	}
 	assetName += extension
-	assetURL := "https://github.com/Xslma19A/Nexitfy/releases/download/v" + tagName + "/" + assetName
+	assetURL := "https://github.com/Xslma19A/Nexitfy/releases/download/" + releaseTag + "/" + assetName
 
-	expectedSHA256, err := utils.FetchReleaseAssetSHA256(tagName, assetName)
+	expectedSHA256, err := utils.FetchReleaseAssetSHA256(releaseTag, assetName)
 	if err != nil {
 		utils.PrintError("Cannot verify the Nexitfy update; refusing to install it.")
 		utils.PrintError(err.Error())

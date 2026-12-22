@@ -1,3 +1,12 @@
+[CmdletBinding()]
+param(
+  [Parameter()]
+  [string]$Version,
+
+  [Parameter()]
+  [switch]$InstallMarketplace
+)
+
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -74,21 +83,25 @@ function Get-Spicetify {
       default { $architecture = 'x32' }
     }
 
-    if ($v) {
-      if ($v -match '^\d+\.\d+\.\d+$') {
-        $targetVersion = $v
+    if ($Version) {
+      $targetVersion = $Version.TrimStart('v')
+      if ($targetVersion -notmatch '^\d+\.\d+\.\d+$') {
+        throw "Invalid Nexitfy CLI version: $Version. Expected format: 1.2.3"
       }
-      else {
-        throw "Invalid Nexitfy version: $v. Expected format: 1.2.3"
-      }
+      $script:releaseTag = "cli-v$targetVersion"
     }
     else {
-      Write-Host -Object 'Fetching the latest Nexitfy version...' -NoNewline
-      $latestRelease = Invoke-RestMethod -Uri 'https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest'
-      if ($latestRelease.tag_name -notmatch '^v(\d+\.\d+\.\d+)$') {
-        throw 'GitHub returned an invalid Nexitfy release tag.'
+      Write-Host -Object 'Fetching the latest Nexitfy CLI version...' -NoNewline
+      $releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/Xslma19A/Nexitfy/releases?per_page=100'
+      $latestRelease = $releases |
+        Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -match '^cli-v\d+\.\d+\.\d+$' } |
+        Sort-Object { [datetime]$_.published_at } -Descending |
+        Select-Object -First 1
+      if (-not $latestRelease) {
+        throw 'No stable Nexitfy CLI release was found. Marketplace releases are intentionally ignored.'
       }
-      $targetVersion = $Matches[1]
+      $script:releaseTag = $latestRelease.tag_name
+      $targetVersion = $script:releaseTag -replace '^cli-v', ''
       Write-Success
     }
 
@@ -98,9 +111,9 @@ function Get-Spicetify {
   process {
     Write-Host -Object "Downloading Nexitfy v$targetVersion..." -NoNewline
     $assetName = "nexitfy-$targetVersion-windows-$architecture.zip"
-    $assetUri = "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/$assetName"
+    $assetUri = "https://github.com/Xslma19A/Nexitfy/releases/download/$script:releaseTag/$assetName"
     Invoke-WebRequest -Uri $assetUri -UseBasicParsing -OutFile $archivePath
-    Invoke-WebRequest -Uri "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
+    Invoke-WebRequest -Uri "https://github.com/Xslma19A/Nexitfy/releases/download/$script:releaseTag/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
 
     $checksumPattern = '^\s*([0-9a-fA-F]{64})\s+\*?' + [regex]::Escape($assetName) + '\s*$'
     $checksumEntry = Get-Content -LiteralPath $checksumPath | Where-Object {
@@ -319,29 +332,19 @@ Write-Host -Object ' nexitfy -h ' -NoNewline -ForegroundColor 'Cyan'
 Write-Host -Object 'to get started'
 #endregion Spicetify
 
-#region Marketplace
-$Host.UI.RawUI.Flushinputbuffer()
-$choices = [System.Management.Automation.Host.ChoiceDescription[]] @(
-    (New-Object System.Management.Automation.Host.ChoiceDescription "&Yes", "Install Nexitfy Marketplace."),
-    (New-Object System.Management.Automation.Host.ChoiceDescription "&No", "Do not install Nexitfy Marketplace.")
-)
-$choice = $Host.UI.PromptForChoice('', "`nDo you also want to install Nexitfy Marketplace? It will become available within the Spotify client, where you can easily install themes and extensions.", $choices, 0)
-if ($choice -eq 1) {
-  Write-Host -Object 'Nexitfy Marketplace installation aborted' -ForegroundColor 'Yellow'
-}
-else {
-  Write-Host -Object 'Starting the Nexitfy Marketplace installation script..'
-  $Parameters = @{
-    Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.ps1'
-    UseBasicParsing = $true
-  }
+#region Optional Marketplace
+if ($InstallMarketplace) {
+  Write-Host -Object 'Installing the separate Nexitfy Marketplace product...' -ForegroundColor 'Cyan'
   $marketInstallerPath = Join-Path ([System.IO.Path]::GetTempPath()) "nexitfy-marketplace-install-$([guid]::NewGuid().ToString('N')).ps1"
   try {
-    Invoke-WebRequest -Uri $Parameters.Uri -UseBasicParsing -OutFile $marketInstallerPath
+    Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.ps1' -UseBasicParsing -OutFile $marketInstallerPath
     & $marketInstallerPath
   } finally {
     Remove-Item -LiteralPath $marketInstallerPath -Force -ErrorAction SilentlyContinue
   }
+} else {
+  Write-Host -Object 'Nexitfy CLI is installed independently. To install or update Marketplace, run its PowerShell installer:' -ForegroundColor 'Cyan'
+  Write-Host -Object 'irm https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.ps1 | iex' -ForegroundColor 'Gray'
 }
-#endregion Marketplace
+#endregion Optional Marketplace
 #endregion Main

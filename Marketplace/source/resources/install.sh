@@ -6,11 +6,13 @@ releases_uri="https://github.com/Xslma19A/Nexitfy/releases"
 if [ "$#" -gt 0 ]; then
     tag="$1"
 else
-    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest" |
-        sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/Xslma19A/Nexitfy/releases?per_page=100" |
+        sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"marketplace-v\([0-9.]*\)".*/\1/p' | head -n 1)
 fi
 
+tag=${tag#marketplace-v}
 tag=${tag#v}
+release_tag="marketplace-v$tag"
 case "$tag" in
     ""|*[!0-9A-Za-z.+-]*)
         echo "Invalid or missing Nexitfy release tag: $tag" >&2
@@ -44,9 +46,9 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
-asset_name="marketplace.zip"
-download_uri="$releases_uri/download/v$tag/$asset_name"
-checksum_uri="$releases_uri/download/v$tag/SHA256SUMS"
+asset_name="nexitfy-marketplace-$tag.zip"
+download_uri="$releases_uri/download/$release_tag/$asset_name"
+checksum_uri="$releases_uri/download/$release_tag/SHA256SUMS"
 archive="$tmpdir/$asset_name"
 checksum_file="$tmpdir/SHA256SUMS"
 

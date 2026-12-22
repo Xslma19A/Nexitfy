@@ -81,10 +81,13 @@ fi
 # download uri
 releases_uri=https://github.com/Xslma19A/Nexitfy/releases
 if [ -z "$tag" ]; then
-    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/Xslma19A/Nexitfy/releases?per_page=100" |
+        sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"cli-v\([0-9.]*\)".*/\1/p' | head -n 1)
 fi
 
+tag=${tag#cli-v}
 tag=${tag#v}
+release_tag="cli-v$tag"
 case "$tag" in
     ""|*[!0-9A-Za-z.+-]*)
         log "Invalid or missing release tag: $tag" >&2
@@ -95,8 +98,8 @@ esac
 log "FETCHING Version $tag"
 
 asset_name="nexitfy-$tag-$target.tar.gz"
-download_uri="$releases_uri/download/v$tag/$asset_name"
-checksum_uri="$releases_uri/download/v$tag/SHA256SUMS"
+download_uri="$releases_uri/download/$release_tag/$asset_name"
+checksum_uri="$releases_uri/download/$release_tag/SHA256SUMS"
 
 # locations
 tar="$spicetify_install/nexitfy.tar.gz"
@@ -229,26 +232,5 @@ else
     log "After adding spicetify to your PATH, run 'nexitfy --help' to get started"
 fi
 
-echo "Do you want to install Nexitfy Marketplace? (Y/n)"
-read -r choice < /dev/tty
-if [ "$choice" = "N" ] || [ "$choice" = "n" ]; then
-    echo "Nexitfy Marketplace installation aborted"
-    exit 0
-fi
-echo "Downloading the Nexitfy Marketplace installer..."
-marketplace_installer=$(mktemp "${TMPDIR:-/tmp}/nexitfy-marketplace-install.XXXXXX")
-if curl --fail --location --silent --show-error \
-    --output "$marketplace_installer" \
-    "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.sh"; then
-    if sh "$marketplace_installer"; then
-        rm -f "$marketplace_installer"
-    else
-        status=$?
-        rm -f "$marketplace_installer"
-        exit "$status"
-    fi
-else
-    rm -f "$marketplace_installer"
-    echo "Failed to download the Marketplace installer." >&2
-    exit 1
-fi
+echo "Nexitfy CLI v$tag installed successfully."
+echo "Marketplace is a separate product. To install or update it, use the Marketplace installer from the Nexitfy repository."
