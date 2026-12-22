@@ -133,44 +133,6 @@ export class Card extends React.Component<
     Spicetify.showNotification(t("notifications.marketplaceOperationError"), true);
   }
 
-  async componentDidMount() {
-    try {
-      await this.refreshInstalledItem();
-    } catch (error) {
-      this.handleOperationError(error);
-    }
-  }
-
-  async refreshInstalledItem() {
-    // Refresh stars if on "Installed" tab with stars enabled
-    if (this.props.CONFIG.activeTab === "Installed" && this.props.type !== "snippet") {
-      // https://docs.github.com/en/rest/reference/repos#get-a-repository
-      const url = `https://api.github.com/repos/${this.props.item.user}/${this.props.item.repo}`;
-      // TODO: This implementation could probably be improved.
-      // It might have issues when quickly switching between tabs.
-      const response = await fetch(url);
-      if (!response.ok) return;
-      const { stargazers_count, pushed_at } = await response.json();
-      if (!this.isInstalled()) return;
-
-      const stars = this.props.CONFIG.visual.stars ? stargazers_count : this.state.stars;
-      const hasUpdate = this.state.lastUpdated !== pushed_at;
-      this.setState({ stars, lastUpdated: pushed_at });
-      if (!hasUpdate) return;
-
-      console.debug(`New update pushed at: ${pushed_at}`);
-      const recordMeta = { stars, lastUpdated: pushed_at };
-      switch (this.props.type) {
-        case "extension":
-          await this.installExtension(recordMeta);
-          break;
-        case "theme":
-          await this.installTheme(true, recordMeta);
-          break;
-      }
-    }
-  }
-
   async buttonClicked() {
     try {
       await this.performButtonAction();
