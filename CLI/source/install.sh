@@ -107,6 +107,12 @@ checksum_file="$spicetify_install/SHA256SUMS"
 
 log "DOWNLOADING $download_uri"
 curl --fail --location --progress-bar --output "$tar" "$download_uri"
+archive_size=$(wc -c < "$tar" | tr -d ' ')
+[ "$archive_size" -le 104857600 ] || {
+    rm -f "$tar"
+    log "Nexitfy archive exceeds the 100 MiB safety limit" >&2
+    exit 1
+}
 curl --fail --location --silent --show-error --output "$checksum_file" "$checksum_uri"
 
 expected_sum=$(awk -v file="$asset_name" '$2 == file || $2 == "*" file { print $1; exit }' "$checksum_file")
