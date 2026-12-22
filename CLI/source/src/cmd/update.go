@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -241,9 +242,101 @@ func Update(currentVersion string) bool {
 	if cssTouched && cssHadOriginal {
 		utils.CheckExistAndDelete(cssOld)
 	}
+
+	// Bring any newly bundled defaults into the install without overwriting
+	// user-managed themes, extensions, or custom apps.
+	for _, directory := range []string{"Themes", "Extensions", "CustomApps"} {
+		source := filepath.Join(stageDir, directory)
+		destination := filepath.Join(exeDir, directory)
+		if err := copyMissingDirectory(source, destination); err != nil {
+			utils.PrintWarning(fmt.Sprintf("Could not add bundled %s resources: %v", directory, err))
+		}
+	}
+
 	utils.PrintSuccess("Updated Nexitfy executable and runtime assets")
 	utils.PrintSuccess("Successfully updated Nexitfy to v" + tagName)
 	return true
+}
+
+func copyMissingDirectory(source, destination string) error {
+	info, err := os.Lstat(source)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("resource source is not a directory")
+	}
+
+	return filepath.WalkDir(source, func(current string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+
+		relative, err := filepath.Rel(source, current)
+		if err != nil {
+			return err
+		}
+		target := destination
+		if relative != "." {
+			target = filepath.Join(destination, relative)
+		}
+
+		if entry.IsDir() {
+			if targetInfo, statErr := os.Lstat(target); statErr == nil {
+				if !targetInfo.IsDir() {
+					return filepath.SkipDir
+				}
+			} else if !os.IsNotExist(statErr) {
+				return statErr
+			}
+			return os.MkdirAll(target, 0700)
+		}
+
+		fileInfo, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		if !fileInfo.Mode().IsRegular() {
+			return fmt.Errorf("resource contains a non-regular file: %s", relative)
+		}
+
+		if _, err := os.Lstat(target); err == nil {
+			return nil
+		} else if !os.IsNotExist(err) {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			return err
+		}
+
+		sourceFile, err := os.Open(current)
+		if err != nil {
+			return err
+		}
+		defer sourceFile.Close()
+
+		targetFile, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			if os.IsExist(err) {
+				return nil
+			}
+			return err
+		}
+		_, copyErr := io.Copy(targetFile, sourceFile)
+		closeErr := targetFile.Close()
+		if copyErr != nil {
+			_ = os.Remove(target)
+			return copyErr
+		}
+		if closeErr != nil {
+			_ = os.Remove(target)
+			return closeErr
+		}
+		return nil
+	})
 }
 
 func validateJsHelperDirectory(path string) error {
