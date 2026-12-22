@@ -86,6 +86,10 @@ if unzip -Z1 "$archive" | grep -E '(^/|(^|/)\.\.(/|$))' >/dev/null; then
     echo "Marketplace archive contains an unsafe path; refusing to extract." >&2
     exit 1
 fi
+if zipinfo -l "$archive" | awk 'substr($1, 1, 1) == "l" { found = 1 } END { exit !found }'; then
+    echo "Marketplace archive contains a symbolic link; refusing to extract." >&2
+    exit 1
+fi
 
 staging="$tmpdir/extracted"
 mkdir -p "$staging"
