@@ -46,5 +46,5 @@ export const SNIPPETS_PAGE_URL = "https://github.com/Xslma19A/Nexitfy/blob/main/
 
 
 
-export const RELEASES_URL = "https://github.com/Xslma19A/Nexitfy/releases";
+export const RELEASES_URL = "https://github.com/Xslma19A/Nexitfy/releases?q=marketplace-v";
 

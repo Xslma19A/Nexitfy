@@ -19,8 +19,10 @@ const maxReleaseMetadataSize = 1 << 20
 var releaseTagPattern = regexp.MustCompile("^[0-9]+\\.[0-9]+\\.[0-9]+$")
 
 type GithubRelease struct {
-	TagName string `json:"tag_name"`
-	Message string `json:"message"`
+	TagName    string `json:"tag_name"`
+	Message    string `json:"message"`
+	Draft      bool   `json:"draft"`
+	Prerelease bool   `json:"prerelease"`
 }
 
 var githubHTTPClient = &http.Client{Timeout: 20 * time.Second}
@@ -53,37 +55,53 @@ func readGitHubResponse(url string) ([]byte, error) {
 	return body, nil
 }
 
-func FetchLatestTag() (string, error) {
-	body, err := readGitHubResponse("https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest")
+// FetchLatestCLIRelease returns the newest stable Nexitfy CLI release tag and
+// its semantic version. CLI and Marketplace releases intentionally use separate
+// tag namespaces so either product can be updated independently.
+func FetchLatestCLIRelease() (string, string, error) {
+	body, err := readGitHubResponse("https://api.github.com/repos/Xslma19A/Nexitfy/releases?per_page=100")
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 
-	var release GithubRelease
-	if err = json.Unmarshal(body, &release); err != nil {
-		return "", fmt.Errorf("invalid GitHub release response: %w", err)
+	var releases []GithubRelease
+	if err = json.Unmarshal(body, &releases); err != nil {
+		return "", "", fmt.Errorf("invalid GitHub releases response: %w", err)
 	}
-	if !strings.HasPrefix(release.TagName, "v") || len(release.TagName) < 2 {
-		if release.Message != "" {
-			return "", errors.New("GitHub response: " + release.Message)
+
+	// Prefer the independent CLI release stream. Fall back to the old vX.Y.Z
+	// stream only for installations made before independent releases existed.
+	for _, prefix := range []string{"cli-v", "v"} {
+		for _, release := range releases {
+			if release.Draft || release.Prerelease || !strings.HasPrefix(release.TagName, prefix) {
+				continue
+			}
+			version := strings.TrimPrefix(release.TagName, prefix)
+			if releaseTagPattern.MatchString(version) {
+				return release.TagName, version, nil
+			}
 		}
-		return "", errors.New("GitHub release has an invalid tag name")
 	}
+	return "", "", errors.New("no stable Nexitfy CLI release was found on GitHub")
+}
 
-	tag := strings.TrimPrefix(release.TagName, "v")
-	if !releaseTagPattern.MatchString(tag) {
-		return "", errors.New("GitHub release has an invalid semantic version tag")
-	}
-	return tag, nil
+// FetchLatestTag retains the version-only API used by the update notification.
+func FetchLatestTag() (string, error) {
+	_, version, err := FetchLatestCLIRelease()
+	return version, err
 }
 
 // FetchReleaseAssetSHA256 reads the checksum manifest published with a release.
-func FetchReleaseAssetSHA256(tag, assetName string) (string, error) {
-	if !releaseTagPattern.MatchString(tag) || filepath.Base(assetName) != assetName || assetName == "" {
+func FetchReleaseAssetSHA256(releaseTag, assetName string) (string, error) {
+	version := strings.TrimPrefix(releaseTag, "cli-v")
+	version = strings.TrimPrefix(version, "v")
+	if !releaseTagPattern.MatchString(version) ||
+		(!strings.HasPrefix(releaseTag, "cli-v") && !strings.HasPrefix(releaseTag, "v")) ||
+		filepath.Base(assetName) != assetName || assetName == "" {
 		return "", errors.New("invalid release tag or asset name")
 	}
 
-	url := "https://github.com/Xslma19A/Nexitfy/releases/download/v" + tag + "/SHA256SUMS"
+	url := "https://github.com/Xslma19A/Nexitfy/releases/download/" + releaseTag + "/SHA256SUMS"
 	body, err := readGitHubResponse(url)
 	if err != nil {
 		return "", fmt.Errorf("could not fetch release checksums: %w", err)

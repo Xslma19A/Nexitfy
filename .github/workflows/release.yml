@@ -1,8 +1,8 @@
-name: Nexitfy Release
+name: Nexitfy CLI Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["cli-v*"]
 
 permissions:
   contents: write
@@ -16,11 +16,13 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           version: 11.9.0
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
           cache-dependency-path: CLI/source/pnpm-lock.yaml
+
       - name: Build CLI JavaScript wrapper
         working-directory: CLI/source
         run: |
@@ -37,7 +39,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          version="${GITHUB_REF_NAME#cli-v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           mkdir -p "$GITHUB_WORKSPACE/release-assets"
 
           build_target() {
@@ -73,31 +76,17 @@ jobs:
           build_target darwin amd64 darwin amd64 tar.gz
           build_target darwin arm64 darwin arm64 tar.gz
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: Marketplace/source/pnpm-lock.yaml
-      - name: Build Marketplace
-        working-directory: Marketplace/source
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm type-check
-          pnpm build:local
-
-      - name: Package Marketplace and create checksums
+      - name: Create CLI checksums
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p release-assets/marketplace-dist
-          cp -R Marketplace/source/dist/. release-assets/marketplace-dist/
-          (cd release-assets && zip -qr marketplace.zip marketplace-dist)
-          rm -rf release-assets/marketplace-dist
           (cd release-assets && sha256sum *.zip *.tar.gz > "$GITHUB_WORKSPACE/SHA256SUMS")
 
       - uses: softprops/action-gh-release@v3
         with:
+          name: Nexitfy CLI ${{ github.ref_name }}
           files: |
             release-assets/*.zip
             release-assets/*.tar.gz
             SHA256SUMS
+          make_latest: true

@@ -1,0 +1,60 @@
+name: Nexitfy Marketplace Release
+
+on:
+  push:
+    tags: ["marketplace-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  marketplace-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: Marketplace/source/pnpm-lock.yaml
+
+      - name: Validate Marketplace tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#marketplace-v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          package_version="$(node -p "require('./Marketplace/source/package.json').version")"
+          test "$version" = "$package_version"
+
+      - name: Build Marketplace
+        working-directory: Marketplace/source
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm type-check
+          pnpm build:local
+          test -s dist/index.js
+
+      - name: Package Marketplace and create checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#marketplace-v}"
+          mkdir -p release-assets/marketplace-dist
+          cp -R Marketplace/source/dist/. release-assets/marketplace-dist/
+          archive="nexitfy-marketplace-$version.zip"
+          (cd release-assets && zip -qr "$archive" marketplace-dist)
+          (cd release-assets && sha256sum "$archive" > "$GITHUB_WORKSPACE/SHA256SUMS")
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: Nexitfy Marketplace v${{ github.ref_name }}
+          files: |
+            release-assets/nexitfy-marketplace-*.zip
+            SHA256SUMS
+          make_latest: false
