@@ -18,6 +18,10 @@ jobs:
         with:
           go-version-file: CLI/source/go.mod
           cache-dependency-path: CLI/source/go.sum
+      - name: Run Go tests
+        run: go test ./...
+      - name: Run Go vet
+        run: go vet ./...
       - name: Build Nexitfy CLI
         run: go build -o nexitfy .
       - name: Format check
