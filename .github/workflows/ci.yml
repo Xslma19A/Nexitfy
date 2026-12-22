@@ -24,6 +24,18 @@ jobs:
         run: go vet ./...
       - name: Build Nexitfy CLI
         run: go build -o nexitfy .
+      - name: Cross-compile release platforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in windows/amd64 windows/386 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            goos="${target%/*}"
+            goarch="${target#*/}"
+            suffix=""
+            if [ "$goos" = "windows" ]; then suffix=".exe"; fi
+            echo "Cross-compiling $goos/$goarch"
+            GOOS="$goos" GOARCH="$goarch" go build -o "/tmp/nexitfy-$goos-$goarch$suffix" .
+          done
       - name: Format check
         run: test -z "$(gofmt -s -l .)"
       - name: Validate shell installer syntax
