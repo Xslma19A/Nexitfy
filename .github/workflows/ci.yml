@@ -13,7 +13,7 @@ jobs:
       run:
         working-directory: CLI/source
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: 11.9.0
@@ -33,7 +33,7 @@ jobs:
       run:
         working-directory: CLI/source
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: CLI/source/go.mod
@@ -68,7 +68,7 @@ jobs:
       run:
         working-directory: Marketplace/source
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: 11.9.0
@@ -84,7 +84,7 @@ jobs:
   installer-syntax:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Validate PowerShell installer syntax
         shell: pwsh
         run: |
