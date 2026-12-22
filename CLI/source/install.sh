@@ -177,4 +177,4 @@ if [ "$choice" = "N" ] || [ "$choice" = "n" ]; then
     exit 0
 fi
 echo "Starting the Nexitfy Marketplace installation script.."
-curl -fsSL "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/resources/install.sh" | sh
+curl -fsSL "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.sh" | sh
