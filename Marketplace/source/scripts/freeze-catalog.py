@@ -87,7 +87,7 @@ def freeze_external_asset(url: str) -> str:
 
     parsed = urllib.parse.urlsplit(url)
     suffix = Path(parsed.path).suffix.lower()
-    if not re.fullmatch(r"\\.[a-z0-9]{1,8}", suffix):
+    if not re.fullmatch(r"\.[a-z0-9]{1,8}", suffix):
         suffix = ".bin"
     digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
     relative_path = f"frozen-assets/{digest}{suffix}"
