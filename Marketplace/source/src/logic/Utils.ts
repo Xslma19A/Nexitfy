@@ -694,9 +694,16 @@ export function sanitizeMarkdownHTML(html: string): string {
         const href = node.getAttribute("href");
         if (href && !isSafeMarkdownURL(href, true)) node.removeAttribute("href");
         if (node.getAttribute("target") === "_blank") node.setAttribute("rel", "noopener noreferrer");
+        else node.removeAttribute("target");
       } else if (tag === "img") {
         const src = node.getAttribute("src");
-        if (!src || !isSafeMarkdownURL(src)) node.remove();
+        let safeImage = false;
+        try {
+          safeImage = new URL(src || "", "https://github.com/").protocol === "https:";
+        } catch {
+          safeImage = false;
+        }
+        if (!src || !safeImage) node.remove();
         else node.setAttribute("loading", "lazy");
       } else if (tag === "input") {
         if (node.getAttribute("type") !== "checkbox") {
