@@ -4,9 +4,15 @@ on:
   push:
     branches:
       - marketplace/freeze-current-catalog
+    paths:
+      - .github/workflows/freeze-marketplace-catalog.yml
 
 permissions:
   contents: write
+
+concurrency:
+  group: nexitfy-marketplace-catalog-freeze
+  cancel-in-progress: true
 
 jobs:
   snapshot:
@@ -15,7 +21,6 @@ jobs:
       - name: Check out the freeze branch
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref }}
           persist-credentials: true
 
       - name: Set up Python
@@ -25,8 +30,8 @@ jobs:
 
       - name: Capture the current Marketplace catalog
         env:
-          GITHUB_TOKEN: \${{ github.token }}
-          GITHUB_SHA: \${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
         run: python Marketplace/source/scripts/freeze-catalog.py
 
       - name: Set up pnpm
