@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "snapshot_at": "",
+  "snapshot_source_commit": "unknown",
+  "topics": {
+    "spicetify-extensions": [],
+    "spicetify-themes": [],
+    "spicetify-apps": []
+  },
+  "repositories": {},
+  "blacklist": [],
+  "snippets": []
+}
