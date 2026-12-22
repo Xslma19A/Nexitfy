@@ -127,97 +127,27 @@ def is_safe_resource(value) -> bool:
     return bool(path) and all(part not in ("", ".", "..") for part in parts)
 
 
-def default_branch_sha(full_name: str) -> str | None:
-    owner_repo = urllib.parse.quote(full_name, safe="/")
-    data = api_json(f"{API}/repos/{owner_repo}")
-    branch = data.get("default_branch") if isinstance(data, dict) else None
-    return branch_sha(full_name, branch) if isinstance(branch, str) and branch else None
-
-
 def pin_absolute_raw_url(value: str, fallback_owner: str, fallback_repo: str, fallback_sha: str) -> str:
-    """Pin URLs that map unambiguously to a GitHub repository path and ref."""
+    """Pin GitHub raw links to a commit where their ref is a simple path segment."""
     try:
         parsed = urllib.parse.urlsplit(value)
-        if parsed.scheme != "https" or parsed.username or parsed.password:
+        if parsed.scheme != "https" or parsed.hostname != "raw.githubusercontent.com" or parsed.username or parsed.password:
             return value
-
-        host = (parsed.hostname or "").lower()
-        parts = [urllib.parse.unquote(part) for part in parsed.path.lstrip("/").split("/")]
-
-        owner = repo = ref = None
-        resource_path: list[str] = []
-
-        if host == "raw.githubusercontent.com":
-            if len(parts) < 4:
-                return value
-            owner, repo, ref = parts[:3]
-            resource_path = parts[3:]
-        elif host == "github.com" and len(parts) >= 5 and parts[2] in ("blob", "raw"):
-            owner, repo, _, ref = parts[:4]
-            resource_path = parts[4:]
-        elif host == "cdn.jsdelivr.net" and len(parts) >= 4 and parts[0] == "gh":
-            owner = parts[1]
-            repo_ref = parts[2]
-            if "@" in repo_ref:
-                repo, ref = repo_ref.rsplit("@", 1)
-                rest = parts[3:]
-                if ref == "refs" and len(rest) >= 2 and rest[0] in ("heads", "tags"):
-                    ref = rest[1]
-                    rest = rest[2:]
-                elif ref == "refs" and rest and rest[0] in ("heads", "tags"):
-                    return value
-                resource_path = rest
-            else:
-                repo = repo_ref
-                ref = None
-                resource_path = parts[3:]
-        elif host in ("rawcdn.githack.com", "raw.githack.com", "glcdn.githack.com"):
-            # Common forms: /owner/repo/ref/file and /owner/repo/-/raw/ref/file
-            if len(parts) >= 5 and parts[2:4] == ["-", "raw"]:
-                owner, repo, _, _, ref = parts[:5]
-                resource_path = parts[5:]
-            elif len(parts) >= 4:
-                owner, repo, ref = parts[:3]
-                resource_path = parts[3:]
-            else:
-                return value
-        else:
+        parts = parsed.path.lstrip("/").split("/")
+        if len(parts) < 4:
             return value
-
-        if not owner or not repo or not resource_path:
-            return value
-
+        owner, repo, ref = parts[0], parts[1], parts[2]
         full_name = f"{owner}/{repo}"
-        if ref in ("refs/heads", "refs/tags"):
-            return value
-        if ref is None:
-            sha = default_branch_sha(full_name)
+        if full_name.lower() == f"{fallback_owner}/{fallback_repo}".lower():
+            sha = fallback_sha
         else:
             sha = branch_sha(full_name, ref)
         if not sha:
             return value
-
-        new_path = "/" + "/".join([owner, repo, sha, *resource_path])
-        return urllib.parse.urlunsplit(("https", "raw.githubusercontent.com", new_path, parsed.query, parsed.fragment))
+        new_path = "/" + "/".join([owner, repo, sha, *parts[3:]])
+        return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, new_path, parsed.query, parsed.fragment))
     except Exception:
         return value
-
-
-def collect_external_code_resources(repositories: dict) -> list[dict]:
-    external: dict[str, dict] = {}
-    for repo_record in repositories.values():
-        full_name = repo_record.get("full_name", "")
-        for manifest in repo_record.get("manifests", []):
-            for field in ("main", "usercss", "schemes"):
-                value = manifest.get(field)
-                if isinstance(value, str) and value.startswith("https://") and "raw.githubusercontent.com" not in value:
-                    external.setdefault(value, {"repository": full_name, "field": field, "url": value})
-            includes = manifest.get("include")
-            if isinstance(includes, list):
-                for value in includes:
-                    if isinstance(value, str) and value.startswith("https://") and "raw.githubusercontent.com" not in value:
-                        external.setdefault(value, {"repository": full_name, "field": "include", "url": value})
-    return list(external.values())
 
 
 def normalize_manifest(manifest, full_name: str, default_branch: str, default_sha: str):
@@ -281,8 +211,6 @@ def normalize_manifest(manifest, full_name: str, default_branch: str, default_sh
     if not resource_sha:
         print(f"Skipping {full_name}/{name}: unable to resolve manifest branch {selected_ref}", file=sys.stderr)
         return None
-    with BRANCH_LOCK:
-        BRANCH_CACHE[(full_name.lower(), selected_ref)] = resource_sha
 
     # The Marketplace resolver uses manifest.branch for all relative paths.
     # Store the resolved commit SHA there instead of a mutable branch name.
@@ -353,6 +281,24 @@ def process_repo(repo: dict) -> dict | None:
     }
 
 
+def collect_external_code_resources(repositories: dict) -> list[dict]:
+    """Record code/style URLs that are not pinned to raw GitHub commit URLs."""
+    external: dict[str, dict] = {}
+    for repo_record in repositories.values():
+        full_name = repo_record.get("full_name", "")
+        for manifest in repo_record.get("manifests", []):
+            for field in ("main", "usercss", "schemes"):
+                value = manifest.get(field)
+                if isinstance(value, str) and value.startswith("https://") and not value.startswith("https://raw.githubusercontent.com/"):
+                    external.setdefault(value, {"repository": full_name, "field": field, "url": value})
+            includes = manifest.get("include")
+            if isinstance(includes, list):
+                for value in includes:
+                    if isinstance(value, str) and value.startswith("https://") and not value.startswith("https://raw.githubusercontent.com/"):
+                        external.setdefault(value, {"repository": full_name, "field": "include", "url": value})
+    return list(external.values())
+
+
 def main() -> None:
     if not TOKEN:
         raise RuntimeError("GITHUB_TOKEN is required to create a complete authenticated snapshot")
@@ -417,7 +363,7 @@ def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {OUTPUT} ({OUTPUT.stat().st_size:,} bytes, {len(completed)} repositories)")
-    print(f"Left {len(external_code_resources)} code/style URLs on their original HTTPS hosts; see external_code_resources in the snapshot")
+    print(f"Recorded {len(external_code_resources)} external code/style resource URLs in the snapshot")
 
 
 if __name__ == "__main__":
