@@ -3,6 +3,12 @@ name: Nexitfy Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version to publish, for example 1.0.1"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -10,6 +16,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      NEXITFY_RELEASE_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -22,7 +30,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            version="${NEXITFY_RELEASE_VERSION#v}"
+            if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+              echo "Release tag v$version already exists; refusing to replace it." >&2
+              exit 1
+            fi
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+            echo "Invalid Nexitfy release version: $version" >&2
+            exit 1
+          fi
           mkdir -p "$GITHUB_WORKSPACE/release-assets"
 
           build_target() {
@@ -82,6 +102,8 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          target_commitish: main
           files: |
             release-assets/*.zip
             release-assets/*.tar.gz
