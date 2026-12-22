@@ -13,8 +13,8 @@ jobs:
       run:
         working-directory: CLI/source
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: CLI/source/go.mod
           cache-dependency-path: CLI/source/go.sum
@@ -48,11 +48,11 @@ jobs:
       run:
         working-directory: Marketplace/source
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.9.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -64,7 +64,7 @@ jobs:
   installer-syntax:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Validate PowerShell installer syntax
         shell: pwsh
         run: |
