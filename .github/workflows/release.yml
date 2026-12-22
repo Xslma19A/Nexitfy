@@ -3,26 +3,55 @@ name: Nexitfy Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version to publish, for example 1.0.1"
+        required: true
+        type: string
 
 permissions:
   contents: write
 
+concurrency:
+  # Serialize tag pushes and manual releases through the same publisher.
+  group: nexitfy-release-publisher
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      NEXITFY_RELEASE_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: CLI/source/go.mod
           cache-dependency-path: CLI/source/go.sum
 
       - name: Build CLI release archives
+        id: release-version
         working-directory: CLI/source
         shell: bash
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            version="${NEXITFY_RELEASE_VERSION#v}"
+            if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+              echo "Release tag v$version already exists; refusing to replace it." >&2
+              exit 1
+            fi
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid Nexitfy release version: $version" >&2
+            exit 1
+          fi
+          echo "tag_name=v$version" >> "$GITHUB_OUTPUT"
           mkdir -p "$GITHUB_WORKSPACE/release-assets"
 
           build_target() {
@@ -80,9 +109,12 @@ jobs:
           rm -rf release-assets/marketplace-dist
           (cd release-assets && sha256sum *.zip *.tar.gz > "$GITHUB_WORKSPACE/SHA256SUMS")
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
+          tag_name: ${{ steps.release-version.outputs.tag_name }}
+          target_commitish: main
           files: |
             release-assets/*.zip
             release-assets/*.tar.gz
             SHA256SUMS
+          fail_on_unmatched_files: true
