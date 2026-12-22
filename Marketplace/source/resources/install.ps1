@@ -119,6 +119,10 @@ try {
         throw 'Marketplace ZIP checksum verification failed; the existing installation was left untouched.'
     }
 
+    if ((Get-Item -LiteralPath $marketArchivePath).Length -gt 100MB) {
+        throw 'Marketplace archive exceeds the 100 MiB safety limit.'
+    }
+
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [System.IO.Compression.ZipFile]::OpenRead($marketArchivePath)
     try {
@@ -126,6 +130,10 @@ try {
             $entryName = $entry.FullName.Replace('\', '/')
             if ($entryName.StartsWith('/') -or $entryName -match '(^|/)\.\.(/|$)' -or $entryName -match '^[A-Za-z]:') {
                 throw "Marketplace archive contains an unsafe path: $($entry.FullName)"
+            }
+            $unixMode = ($entry.ExternalAttributes -shr 16) -band 0xF000
+            if ($unixMode -eq 0xA000) {
+                throw "Marketplace archive contains a symbolic link: $($entry.FullName)"
             }
         }
     } finally {
