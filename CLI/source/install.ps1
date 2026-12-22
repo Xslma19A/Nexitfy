@@ -127,7 +127,7 @@ function Get-Spicetify {
     try {
       $hasExecutable = $false
       foreach ($entry in $zip.Entries) {
-        $entryName = $entry.FullName.Replace('', '/')
+        $entryName = $entry.FullName.Replace('\', '/')
         if ($entryName.StartsWith('/') -or $entryName -match '(^|/)\.\.(/|$)' -or $entryName -match '^[A-Za-z]:') {
           throw "Nexitfy archive contains an unsafe path: $($entry.FullName)"
         }
