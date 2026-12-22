@@ -271,6 +271,8 @@ function Install-Spicetify {
           if (Test-Path -LiteralPath $oldCssPath) {
             Remove-Item -LiteralPath $cssPath -Force -ErrorAction SilentlyContinue
             Move-Item -LiteralPath $oldCssPath -Destination $cssPath -Force
+          } elseif (-not $cssHadOriginal) {
+            Remove-Item -LiteralPath $cssPath -Force -ErrorAction SilentlyContinue
           }
           throw
         }
