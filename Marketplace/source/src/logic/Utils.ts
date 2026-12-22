@@ -631,6 +631,90 @@ export function getInvalidCSS(): string[] {
   return invalidCssClassName;
 }
 
+const markdownAllowedTags = new Set([
+  "a", "abbr", "b", "blockquote", "br", "code", "dd", "del", "details", "div", "dl", "dt", "em", "h1", "h2", "h3",
+  "h4", "h5", "h6", "hr", "i", "img", "input", "kbd", "li", "ol", "p", "pre", "s", "section", "small", "span",
+  "strong", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul"
+]);
+
+const markdownDropTags = new Set(["script", "style", "iframe", "object", "embed", "form", "svg", "math", "template"]);
+
+function isSafeMarkdownURL(value: string, allowMailto = false): boolean {
+  try {
+    const url = new URL(value, "https://github.com/");
+    return url.protocol === "https:" || url.protocol === "http:" || (allowMailto && url.protocol === "mailto:");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * GitHub-rendered Markdown is still untrusted repository content.
+ * Keep only common documentation markup and safe link/image attributes before
+ * inserting the HTML into the Spotify DOM.
+ */
+export function sanitizeMarkdownHTML(html: string): string {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+
+  const sanitizeChildren = (parent: ParentNode) => {
+    for (const node of Array.from(parent.childNodes)) {
+      if (!(node instanceof Element)) continue;
+
+      const tag = node.tagName.toLowerCase();
+      if (markdownDropTags.has(tag)) {
+        node.remove();
+        continue;
+      }
+
+      sanitizeChildren(node);
+
+      if (!markdownAllowedTags.has(tag)) {
+        const parentNode = node.parentNode;
+        if (parentNode) {
+          while (node.firstChild) parentNode.insertBefore(node.firstChild, node);
+          node.remove();
+        }
+        continue;
+      }
+
+      const allowedAttributes = new Set(["title", "class"]);
+      if (tag === "a") ["href", "target", "rel"].forEach((attribute) => allowedAttributes.add(attribute));
+      if (tag === "img") ["src", "alt", "width", "height", "loading"].forEach((attribute) => allowedAttributes.add(attribute));
+      if (tag === "input") ["type", "checked", "disabled"].forEach((attribute) => allowedAttributes.add(attribute));
+      if (tag === "td" || tag === "th") ["align", "colspan", "rowspan"].forEach((attribute) => allowedAttributes.add(attribute));
+
+      for (const attribute of Array.from(node.attributes)) {
+        const name = attribute.name.toLowerCase();
+        if (!allowedAttributes.has(name) || name.startsWith("on")) {
+          node.removeAttribute(attribute.name);
+        }
+      }
+
+      if (tag === "a") {
+        const href = node.getAttribute("href");
+        if (href && !isSafeMarkdownURL(href, true)) node.removeAttribute("href");
+        if (node.getAttribute("target") === "_blank") node.setAttribute("rel", "noopener noreferrer");
+      } else if (tag === "img") {
+        const src = node.getAttribute("src");
+        if (!src || !isSafeMarkdownURL(src)) node.remove();
+        else node.setAttribute("loading", "lazy");
+      } else if (tag === "input") {
+        if (node.getAttribute("type") !== "checkbox") {
+          node.remove();
+        } else {
+          node.setAttribute("disabled", "");
+        }
+      } else if ((tag === "td" || tag === "th") && node.hasAttribute("align")) {
+        const align = node.getAttribute("align")?.toLowerCase();
+        if (!["left", "center", "right"].includes(align || "")) node.removeAttribute("align");
+      }
+    }
+  };
+
+  sanitizeChildren(parsed.body);
+  return parsed.body.innerHTML;
+}
+
 export async function getMarkdownHTML(markdown: string, user: string, repo: string) {
   try {
     const postBody = {
@@ -641,13 +725,20 @@ export async function getMarkdownHTML(markdown: string, user: string, repo: stri
 
     const response = await fetch("https://api.github.com/markdown", {
       method: "POST",
+      headers: {
+        Accept: "text/html",
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify(postBody)
     });
-    if (!response.ok) throw Spicetify.showNotification(t("notifications.markdownParsingError", { status: response.status }), true);
+    if (!response.ok) {
+      Spicetify.showNotification(t("notifications.markdownParsingError", { status: response.status }), true);
+      return null;
+    }
 
     const html = await response.text();
-
-    return html;
+    if (html.length > 1_000_000) return null;
+    return sanitizeMarkdownHTML(html);
   } catch {
     return null;
   }
@@ -697,9 +788,13 @@ export function generateKey(props: CardProps) {
 }
 
 export const sanitizeUrl = (url: string) => {
-  const u = decodeURI(url).trim().toLowerCase();
-  if (u.startsWith("javascript:") || u.startsWith("data:") || u.startsWith("vbscript:")) return "about:blank";
-  return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "about:blank";
+    return parsed.href;
+  } catch {
+    return "about:blank";
+  }
 };
 
 export const addExtensionToSpicetifyConfig = (main?: string) => {
