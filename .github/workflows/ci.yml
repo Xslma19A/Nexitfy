@@ -8,6 +8,7 @@ on:
 
 jobs:
   cli-build:
+    if: hashFiles('CLI/source/go.mod') != ''
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -24,6 +25,7 @@ jobs:
         run: test -z "$(gofmt -s -l .)"
 
   marketplace-build:
+    if: hashFiles('Marketplace/source/package.json') != ''
     runs-on: ubuntu-latest
     defaults:
       run:
