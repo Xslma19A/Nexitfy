@@ -79,6 +79,13 @@ func Unzip(src, dest string) error {
 	var total uint64
 	for _, file := range r.File {
 		name := strings.ReplaceAll(file.Name, "\\", "/")
+
+		// Spotify SPA archives may contain a single "/" entry to represent
+		// the archive root. It is metadata only and must never be extracted.
+		if name == "/" && file.FileInfo().IsDir() {
+			continue
+		}
+
 		if strings.Contains(file.Name, "\\") || !filepath.IsLocal(filepath.FromSlash(name)) {
 			return fmt.Errorf("illegal file path in zip: %s", file.Name)
 		}
@@ -441,7 +448,7 @@ func FindSymbol(debugInfo, content string, clues []string) []string {
 	return nil
 }
 
-// FindSymbolWithPattern uses regexp from one or multiple clues to find variable or
+// FindSymbolWithPattern uses Regexp from one or multiple clues to find variable or
 // function symbol in obfuscated code. Returns the matched symbols and the pattern that matched.
 func FindSymbolWithPattern(debugInfo, content string, clues []string) ([]string, string) {
 	for _, v := range clues {
@@ -457,20 +464,6 @@ func FindSymbolWithPattern(debugInfo, content string, clues []string) ([]string,
 	}
 
 	return nil, ""
-}
-
-// CreateJunction creates a junction in Windows or a symlink in Linux/Mac.
-func CreateJunction(location, destination string) error {
-	CheckExistAndDelete(destination)
-	switch runtime.GOOS {
-	case "windows":
-		exec.Command("cmd", "/C", "rmdir", destination).Run()
-		return exec.Command("cmd", "/C", "mklink", "/J", destination, location).Run()
-	case "linux", "darwin":
-		return exec.Command("ln", "-Fsf", location, destination).Run()
-	}
-
-	return nil
 }
 
 func SeekToCloseParen(content string, regexpTerm string, leftChar, rightChar byte) string {
