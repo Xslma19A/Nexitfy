@@ -20,7 +20,7 @@ void (async function checkForUpdate() {
       (release) =>
         !release.draft &&
         !release.prerelease &&
-        /^cli-v\\d+\\.\\d+\\.\\d+$/.test(release.tag_name ?? ""),
+        /^cli-v\d+\.\d+\.\d+$/.test(release.tag_name ?? ""),
     );
     const compareVersions = (left, right) => {
       const a = left.replace(/^cli-v/, "").split(".").map(Number);
