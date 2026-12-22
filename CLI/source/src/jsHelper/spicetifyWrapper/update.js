@@ -132,7 +132,7 @@ void (async function checkForUpdate() {
 					<li>Update Nexitfy CLI</li>
 					<pre class="spicetify-update-little-space">nexitfy update</pre>
 					<p>Nexitfy will automatically apply changes to Spotify after upgrading to the latest version.</p>
-					<p>If you installed Spicetify via a package manager, update using said package manager.</p>
+					<p>If you installed Nexitfy via a package manager, update using said package manager.</p>
 				</ol>
 			`;
 
