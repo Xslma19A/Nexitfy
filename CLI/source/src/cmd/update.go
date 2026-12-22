@@ -148,6 +148,14 @@ func Update(currentVersion string) bool {
 		return false
 	}
 
+	// The CLI calls these helpers while applying Spotify modifications. Refuse
+	// an incomplete release before replacing the currently installed executable.
+	stagedJsHelper := filepath.Join(stageDir, "jsHelper")
+	if err := validateJsHelperDirectory(stagedJsHelper); err != nil {
+		utils.PrintError("The verified Nexitfy archive has incomplete jsHelper assets: " + err.Error())
+		return false
+	}
+
 	exeOld := exe + ".old"
 	utils.CheckExistAndDelete(exeOld)
 	if err = os.Rename(exe, exeOld); err != nil {
@@ -160,33 +168,109 @@ func Update(currentVersion string) bool {
 		return false
 	}
 
+	cssPath := filepath.Join(exeDir, "css-map.json")
+	cssOld := cssPath + ".old"
+	cssHadOriginal := false
+	cssTouched := false
+
+	rollbackExecutableAndCSS := func() {
+		_ = os.Remove(exe)
+		_ = os.Rename(exeOld, exe)
+		if cssTouched {
+			_ = os.Remove(cssPath)
+			if cssHadOriginal {
+				_ = os.Rename(cssOld, cssPath)
+			}
+		}
+	}
+
 	// Keep the runtime CSS map in sync with the executable when the release ships it.
 	stagedCSS := filepath.Join(stageDir, "css-map.json")
 	if cssInfo, statErr := os.Lstat(stagedCSS); statErr == nil && cssInfo.Mode().IsRegular() {
-		cssPath := filepath.Join(exeDir, "css-map.json")
-		cssOld := cssPath + ".old"
 		utils.CheckExistAndDelete(cssOld)
 		if _, statErr := os.Lstat(cssPath); statErr == nil {
 			if err = os.Rename(cssPath, cssOld); err != nil {
-				_ = os.Remove(exe)
-				_ = os.Rename(exeOld, exe)
+				rollbackExecutableAndCSS()
 				permissionError(err)
 				return false
 			}
+			cssHadOriginal = true
+		} else if !os.IsNotExist(statErr) {
+			rollbackExecutableAndCSS()
+			utils.PrintError("Cannot inspect the existing CSS map: " + statErr.Error())
+			return false
 		}
+		cssTouched = true
 		if err = os.Rename(stagedCSS, cssPath); err != nil {
-			_ = os.Remove(exe)
-			_ = os.Rename(exeOld, exe)
-			_ = os.Rename(cssOld, cssPath)
+			rollbackExecutableAndCSS()
 			permissionError(err)
 			return false
 		}
-		utils.CheckExistAndDelete(cssOld)
+	}
+
+	// Replace jsHelper as a directory so the installed executable and its
+	// runtime JavaScript helpers always come from the same verified release.
+	jsHelperPath := filepath.Join(exeDir, "jsHelper")
+	jsHelperBackup := filepath.Join(stageDir, "jsHelper.previous")
+	hadJsHelper := false
+	if _, statErr := os.Lstat(jsHelperPath); statErr == nil {
+		if err = os.Rename(jsHelperPath, jsHelperBackup); err != nil {
+			rollbackExecutableAndCSS()
+			permissionError(err)
+			return false
+		}
+		hadJsHelper = true
+	} else if !os.IsNotExist(statErr) {
+		rollbackExecutableAndCSS()
+		utils.PrintError("Cannot inspect the installed jsHelper directory: " + statErr.Error())
+		return false
+	}
+
+	if err = os.Rename(stagedJsHelper, jsHelperPath); err != nil {
+		if hadJsHelper {
+			if restoreErr := os.Rename(jsHelperBackup, jsHelperPath); restoreErr != nil {
+				utils.PrintError("Failed to restore the previous jsHelper directory: " + restoreErr.Error())
+			}
+		}
+		rollbackExecutableAndCSS()
+		permissionError(err)
+		return false
 	}
 
 	utils.CheckExistAndDelete(exeOld)
+	if cssTouched && cssHadOriginal {
+		utils.CheckExistAndDelete(cssOld)
+	}
+	utils.PrintSuccess("Updated Nexitfy executable and runtime assets")
 	utils.PrintSuccess("Successfully updated Nexitfy to v" + tagName)
 	return true
+}
+
+func validateJsHelperDirectory(path string) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return fmt.Errorf("jsHelper directory is missing: %w", err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("jsHelper path is not a directory")
+	}
+
+	requiredFiles := []string{
+		"homeConfig.js",
+		"expFeatures.js",
+		"sidebarConfig.js",
+		"spicetifyWrapper.js",
+	}
+	for _, name := range requiredFiles {
+		fileInfo, err := os.Lstat(filepath.Join(path, name))
+		if err != nil {
+			return fmt.Errorf("%s is missing: %w", name, err)
+		}
+		if !fileInfo.Mode().IsRegular() {
+			return fmt.Errorf("%s is not a regular file", name)
+		}
+	}
+	return nil
 }
 
 func permissionError(err error) {
