@@ -68,33 +68,81 @@ esac
 command -v curl >/dev/null || { log "curl isn't installed!" >&2; exit 1; }
 command -v tar >/dev/null || { log "tar isn't installed!" >&2; exit 1; }
 command -v grep >/dev/null || { log "grep isn't installed!" >&2; exit 1; }
+command -v awk >/dev/null || { log "awk isn't installed!" >&2; exit 1; }
+if command -v shasum >/dev/null 2>&1; then
+    checksum_tool="shasum"
+elif command -v sha256sum >/dev/null 2>&1; then
+    checksum_tool="sha256sum"
+else
+    log "shasum or sha256sum is required to verify release downloads" >&2
+    exit 1
+fi
 
 # download uri
 releases_uri=https://github.com/Xslma19A/Nexitfy/releases
 if [ -z "$tag" ]; then
-    tag=$(curl -LsH 'Accept: application/json' $releases_uri/latest)
-    tag=${tag%\,\"update_url*}
-    tag=${tag##*tag_name\":\"}
-    tag=${tag%\"}
+    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "$releases_uri/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' | head -n 1)
 fi
 
 tag=${tag#v}
+case "$tag" in
+    ""|*[!0-9A-Za-z.+-]*)
+        log "Invalid or missing release tag: $tag" >&2
+        exit 1
+        ;;
+esac
 
 log "FETCHING Version $tag"
 
-download_uri=$releases_uri/download/v$tag/nexitfy-$tag-$target.tar.gz
+asset_name="nexitfy-$tag-$target.tar.gz"
+download_uri="$releases_uri/download/v$tag/$asset_name"
+checksum_uri="$releases_uri/download/v$tag/SHA256SUMS"
 
 # locations
 tar="$spicetify_install/nexitfy.tar.gz"
+checksum_file="$spicetify_install/SHA256SUMS"
 
 # installing
 [ ! -d "$spicetify_install" ] && log "CREATING $spicetify_install" && mkdir -p "$spicetify_install"
 
 log "DOWNLOADING $download_uri"
 curl --fail --location --progress-bar --output "$tar" "$download_uri"
+curl --fail --location --silent --show-error --output "$checksum_file" "$checksum_uri"
 
-log "EXTRACTING $tar"
+expected_sum=$(awk -v file="$asset_name" '$2 == file || $2 == "*" file { print $1; exit }' "$checksum_file")
+case "$expected_sum" in
+    *[!0-9a-fA-F]*|"")
+        rm -f "$tar" "$checksum_file"
+        log "Missing or invalid SHA256 checksum for $asset_name" >&2
+        exit 1
+        ;;
+esac
+[ ${#expected_sum} -eq 64 ] || {
+    rm -f "$tar" "$checksum_file"
+    log "Invalid SHA256 checksum length for $asset_name" >&2
+    exit 1
+}
+
+if [ "$checksum_tool" = "shasum" ]; then
+    actual_sum=$(shasum -a 256 "$tar" | awk '{print $1}')
+else
+    actual_sum=$(sha256sum "$tar" | awk '{print $1}')
+fi
+if [ "$(printf '%s' "$actual_sum" | tr 'A-F' 'a-f')" != "$(printf '%s' "$expected_sum" | tr 'A-F' 'a-f')" ]; then
+    rm -f "$tar" "$checksum_file"
+    log "SHA256 verification failed for $asset_name; archive was not extracted" >&2
+    exit 1
+fi
+
+if tar -tzf "$tar" | grep -E '(^/|(^|/)\\.\\.(/|$))' >/dev/null; then
+    rm -f "$tar" "$checksum_file"
+    log "Archive contains an unsafe path; refusing to extract" >&2
+    exit 1
+fi
+
+log "EXTRACTING verified archive"
 tar xzf "$tar" -C "$spicetify_install"
+rm -f "$checksum_file"
 
 log "SETTING EXECUTABLE PERMISSIONS TO $exe"
 chmod +x "$exe"
