@@ -1,94 +1,60 @@
 import { t } from "i18next";
 
-import { BLACKLIST_URL, ITEMS_PER_REQUEST, SNIPPETS_URL } from "../constants";
-import type { CardItem, RepoSearchItem, RepoSearchPage, RepoTopic, Snippet } from "../types/marketplace-types";
+import frozenCatalogData from "../../resources/frozen-catalog.json";
+import { ITEMS_PER_REQUEST } from "../constants";
+import type { CardItem, RepoSearchItem, RepoTopic, Snippet } from "../types/marketplace-types";
 import { manifestSchema } from "./Schemas";
 import { marketplaceStorage } from "./Storage";
-import { addToSessionStorage, cacheInSessionStorage, isBlacklisted, processAuthors } from "./Utils";
+import { isBlacklisted, processAuthors } from "./Utils";
+
+type FrozenRepository = RepoSearchItem & {
+  snapshot_commit: string;
+  manifests: Record<string, any>[];
+};
+
+type FrozenCatalog = {
+  schema_version: number;
+  snapshot_at: string;
+  snapshot_source_commit: string;
+  topics: Record<RepoTopic, string[]>;
+  repositories: Record<string, FrozenRepository>;
+  blacklist: string[];
+  snippets: Snippet[];
+};
+
+const frozenCatalog = frozenCatalogData as unknown as FrozenCatalog;
 
 // https://docs.github.com/en/github/searching-for-information-on-github/searching-on-github/searching-for-repositories#search-by-topic
 // https://docs.github.com/en/rest/reference/search#search-repositories
 
 /**
- * Map a Marketplace sort mode onto the closest GitHub search sort.
- *
- * Without an explicit `sort`, GitHub falls back to "best match", which ranks
- * heavily on popularity. New or low-star repos land on the last page, so the
- * recency sorts can never surface them. GitHub has no "created" sort, so the
- * created-date modes use `updated` to at least fetch recently-touched repos.
- */
-function githubSortParams(sortMode: string) {
-  switch (sortMode) {
-    case "newest":
-    case "lastUpdated":
-      return "&sort=updated&order=desc";
-    case "oldest":
-    case "mostStale":
-      return "&sort=updated&order=asc";
-    default:
-      return "&sort=stars&order=desc";
-  }
-}
-
-/**
- * Keep only the fields Marketplace uses (plus a few for debugging) from a search result.
- * The full object has ~80 fields and makes each cached page about 1MB, which
- * fills the sessionStorage quota after a handful of pages.
- */
-function trimRepoSearchItem(repo: RepoSearchItem): RepoSearchItem {
-  return {
-    full_name: repo.full_name,
-    description: repo.description,
-    html_url: repo.html_url,
-    contents_url: repo.contents_url,
-    default_branch: repo.default_branch,
-    stargazers_count: repo.stargazers_count,
-    archived: repo.archived,
-    created_at: repo.created_at,
-    pushed_at: repo.pushed_at,
-    updated_at: repo.updated_at
-  };
-}
-
-/**
- * Query GitHub for all repos with the requested topic
- * @param tag The tag ("topic") to search for
- * @param page The query page number
- * @returns Array of search results (filtered through the blacklist)
+ * Read repository cards from the checked-in snapshot captured by the freeze workflow.
+ * This intentionally makes no repository-search requests at runtime.
  */
 export async function getTaggedRepos(tag: RepoTopic, page = 1, BLACKLIST: string[] = [], showArchived = false, sortMode = "stars") {
-  // www is needed or it will block with "cross-origin" error.
-  let url = `https://api.github.com/search/repositories?q=${encodeURIComponent(`topic:${tag}`)}&per_page=${ITEMS_PER_REQUEST}${githubSortParams(sortMode)}`;
+  const allRepos = (frozenCatalog.topics[tag] || [])
+    .map((fullName) => frozenCatalog.repositories[fullName.toLowerCase()])
+    .filter((repo): repo is FrozenRepository => Boolean(repo))
+    .filter((repo) => !isBlacklisted(repo.html_url, BLACKLIST) && (showArchived || !repo.archived));
 
-  // We can test multiple pages with this URL (58 results), as well as broken images etc.
-  // let url = `https://api.github.com/search/repositories?q=${encodeURIComponent("topic:spicetify")}`;
-  if (page) url += `&page=${page}`;
+  allRepos.sort((a, b) => {
+    if (sortMode === "newest" || sortMode === "lastUpdated") {
+      return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+    }
+    if (sortMode === "oldest" || sortMode === "mostStale") {
+      return new Date(a.updated_at).getTime() - new Date(b.updated_at).getTime();
+    }
+    return b.stargazers_count - a.stargazers_count;
+  });
 
-  // Cache by the exact request, so sort modes that send the same GitHub query
-  // (e.g. Newest and Last Updated) share results instead of fetching them twice.
-  const allRepos: RepoSearchPage | null =
-    JSON.parse(window.sessionStorage.getItem(url) || "null") ||
-    (await fetch(url)
-      .then((res) => res.json())
-      .then((res) => (res?.items ? { total_count: res.total_count, items: res.items.map(trimRepoSearchItem) } : null))
-      .catch(() => null));
-
-  if (!allRepos?.items) {
-    Spicetify.showNotification(t("notifications.tooManyRequests"), true, 5000);
-    return { total_count: 0, page_count: 0, items: [] };
-  }
-
-  cacheInSessionStorage(url, JSON.stringify(allRepos));
-
-  const filteredResults = {
-    ...allRepos,
-    // Include count of all items on the page, since we're filtering the blacklist below,
-    // which can mess up the paging logic
-    page_count: allRepos.items.length,
-    items: allRepos.items.filter((item) => !isBlacklisted(item.html_url, BLACKLIST) && (showArchived || !item.archived))
+  const currentPage = Math.max(1, page || 1);
+  const startIndex = (currentPage - 1) * ITEMS_PER_REQUEST;
+  const items = allRepos.slice(startIndex, startIndex + ITEMS_PER_REQUEST);
+  return {
+    total_count: allRepos.length,
+    page_count: items.length,
+    items
   };
-
-  return filteredResults;
 }
 
 /**
@@ -105,89 +71,13 @@ export function getNextPage(page: number, pageOfRepos: { page_count: number; tot
   return soFarResults < pageOfRepos.total_count ? currentPage + 1 : null;
 }
 
-// Workaround for not spamming console with 404s
-const script = `
-  self.addEventListener('message', async (event) => {
-    const url = event.data;
-    const response = await fetch(url);
-    const data = await response.json().catch(() => null);
-    self.postMessage(data);
-  });
-`;
-const blob = new Blob([script], { type: "application/javascript" });
-const workerURL = URL.createObjectURL(blob);
-
-async function fetchRepoManifest(url: string) {
-  const worker = new Worker(workerURL);
-  return new Promise((resolver) => {
-    const resolve = (data) => {
-      worker.terminate();
-      resolver(data);
-    };
-
-    worker.postMessage(url);
-    worker.addEventListener("message", (event) => resolve(event.data), { once: true });
-    worker.addEventListener("error", () => resolve(null), { once: true });
-  });
-}
-
-const pendingManifests = new Map<string, ReturnType<typeof loadRepoManifest>>();
-
 /**
- * Get the manifest object for a repo
- * @param user Owner username
- * @param repo Repo name
- * @param branch Default branch name (e.g. main or master)
- * @returns The manifest object
+ * Return the manifest captured in the frozen catalog. Each manifest's branch
+ * field has already been replaced with the exact commit SHA used for the snapshot.
  */
-function getRepoManifest(user: string, repo: string, branch: string) {
-  const url = `https://raw.githubusercontent.com/${user}/${repo}/${branch}/manifest.json`;
-  const pending = pendingManifests.get(url);
-  if (pending) return pending;
-
-  const request = loadRepoManifest(user, repo, url).finally(() => pendingManifests.delete(url));
-  pendingManifests.set(url, request);
-  return request;
-}
-
-// TODO: add try/catch here?
-async function loadRepoManifest(user: string, repo: string, url: string) {
-  const key = `${user}-${repo}`;
-  const sessionStorageItem = window.sessionStorage.getItem(key);
-  const failedSessionStorageItems = JSON.parse(window.sessionStorage.getItem("noManifests") || "[]");
-  if (!sessionStorageItem && failedSessionStorageItems.includes(url)) return [];
-
-  let manifests: ReturnType<typeof JSON.parse>;
-  let loadedFromCache = false;
-
-  if (sessionStorageItem) {
-    try {
-      manifests = JSON.parse(sessionStorageItem);
-      loadedFromCache = true;
-    } catch (error) {
-      console.warn(`Invalid cached Marketplace manifest from ${user}/${repo}`, error);
-      window.sessionStorage.removeItem(key);
-      manifests = await fetchRepoManifest(url);
-    }
-  } else {
-    manifests = await fetchRepoManifest(url);
-  }
-
-  if (!manifests) {
-    addToSessionStorage([url], "noManifests");
-    return [];
-  }
-  if (!Array.isArray(manifests)) manifests = [manifests];
-
-  const parsedManifests = manifests.flatMap((manifest) => {
-    const parsed = manifestSchema.safeParse(manifest);
-    if (parsed.success) return [parsed.data];
-    console.warn(`Invalid Marketplace manifest from ${user}/${repo}`, parsed.error);
-    return [];
-  });
-
-  if (!loadedFromCache) cacheInSessionStorage(key, JSON.stringify(parsedManifests));
-  return parsedManifests;
+function getRepoManifest(user: string, repo: string, _branch: string): Promise<Record<string, any>[]> {
+  const frozenRepository = frozenCatalog.repositories[`${user}/${repo}`.toLowerCase()];
+  return Promise.resolve(frozenRepository?.manifests || []);
 }
 
 // TODO: can we add a return type here?
@@ -385,21 +275,14 @@ export async function fetchAppManifest(contents_url: string, branch: string, sta
  * It fetches the blacklist.json file from the GitHub repository and returns the array of blocked repos.
  * @returns String array of blacklisted repos
  */
-export const getBlacklist = async () => {
-  const json = await fetch(BLACKLIST_URL)
-    .then((res) => res.json())
-    .catch(() => ({}));
-  return json.repos as string[] | undefined;
-};
+export const getBlacklist = async () => frozenCatalog.blacklist || [];
 
 /**
  * It fetches the snippets.json file from the Github repository and returns it as an array of snippets.
  * @returns Array of snippets
  */
 export const fetchCssSnippets = async (hideInstalled = false) => {
-  const snippetsJSON = (await fetch(SNIPPETS_URL)
-    .then((res) => res.json())
-    .catch(() => [])) as Snippet[];
+  const snippetsJSON = (frozenCatalog.snippets || []) as Snippet[];
   if (!snippetsJSON.length) return [];
 
   const snippets = snippetsJSON.reduce<Snippet[]>((accum, snippet) => {
@@ -409,7 +292,7 @@ export const fetchCssSnippets = async (hideInstalled = false) => {
     if (snip.preview) {
       snip.imageURL = snip.preview.startsWith("http")
         ? snip.preview
-        : `https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/${snip.preview}`;
+        : `https://raw.githubusercontent.com/Xslma19A/Nexitfy/${frozenCatalog.snapshot_source_commit}/Marketplace/source/${snip.preview}`;
       snip.preview = undefined;
     }
 
