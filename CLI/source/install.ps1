@@ -70,6 +70,39 @@ function Move-OldSpicetifyFolder {
   }
 }
 
+function Copy-MissingFiles {
+  [CmdletBinding()]
+  param (
+    [Parameter(Mandatory = $true)]
+    [string]$SourceDirectory,
+
+    [Parameter(Mandatory = $true)]
+    [string]$DestinationDirectory
+  )
+
+  if (-not (Test-Path -LiteralPath $SourceDirectory -PathType Container)) {
+    return
+  }
+
+  $sourceRoot = (Get-Item -LiteralPath $SourceDirectory).FullName.TrimEnd([char[]]@( [char]92, [char]47 ))
+  foreach ($sourceFile in Get-ChildItem -LiteralPath $sourceRoot -File -Recurse -Force) {
+    $relativePath = $sourceFile.FullName.Substring($sourceRoot.Length)
+    $relativePath = $relativePath.TrimStart([char[]]@( [char]92, [char]47 ))
+    $destinationFile = Join-Path $DestinationDirectory $relativePath
+
+    # Never overwrite an existing theme, extension, or custom app file.
+    if (Test-Path -LiteralPath $destinationFile) {
+      continue
+    }
+
+    $destinationParent = Split-Path -Parent $destinationFile
+    New-Item -Path $destinationParent -ItemType Directory -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $destinationFile)) {
+      Copy-Item -LiteralPath $sourceFile.FullName -Destination $destinationFile -ErrorAction Stop
+    }
+  }
+}
+
 function Get-Spicetify {
   [CmdletBinding()]
   param ()
@@ -311,6 +344,17 @@ function Install-Spicetify {
 
       Remove-Item -LiteralPath $oldExePath, $oldCssPath -Force -ErrorAction SilentlyContinue
       Remove-Item -LiteralPath $oldJsHelperPath -Recurse -Force -ErrorAction SilentlyContinue
+
+      foreach ($directory in @('Themes', 'Extensions', 'CustomApps')) {
+        try {
+          $sourceDirectory = Join-Path $stagingPath $directory
+          $destinationDirectory = Join-Path $spicetifyFolderPath $directory
+          Copy-MissingFiles -SourceDirectory $sourceDirectory -DestinationDirectory $destinationDirectory
+        } catch {
+          Write-Warning "Could not add bundled $directory resources: $($_.Exception.Message)"
+        }
+      }
+
       Add-SpicetifyToPath
       Write-Success
       Write-Host -Object 'Installed Nexitfy runtime helpers.' -ForegroundColor 'Green'
