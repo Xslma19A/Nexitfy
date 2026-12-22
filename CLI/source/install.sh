@@ -139,6 +139,11 @@ if tar -tzf "$tar" | grep -E '(^/|(^|/)\.\.(/|$))' >/dev/null; then
     log "Archive contains an unsafe path; refusing to extract" >&2
     exit 1
 fi
+if tar -tvzf "$tar" | awk 'substr($1, 1, 1) != "-" && substr($1, 1, 1) != "d" { found = 1 } END { exit !found }'; then
+    rm -f "$tar" "$checksum_file"
+    log "Archive contains a link or special file; refusing to extract" >&2
+    exit 1
+fi
 
 log "EXTRACTING verified archive"
 tar xzf "$tar" -C "$spicetify_install"
