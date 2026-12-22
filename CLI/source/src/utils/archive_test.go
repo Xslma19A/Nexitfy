@@ -72,3 +72,44 @@ func TestUntarGzRejectsPathTraversal(t *testing.T) {
 		t.Fatal("archive wrote a file outside the extraction directory")
 	}
 }
+
+func TestUnzipAcceptsArchiveRootDirectoryEntry(t *testing.T) {
+	root := t.TempDir()
+	archivePath := filepath.Join(root, "spotify.spa")
+	file, err := os.Create(archivePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	zw := zip.NewWriter(file)
+	rootEntry := &zip.FileHeader{Name: "/"}
+	rootEntry.SetMode(os.ModeDir | 0755)
+	if _, err := zw.CreateHeader(rootEntry); err != nil {
+		t.Fatal(err)
+	}
+	entry, err := zw.Create("app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := entry.Write([]byte("spotify app")); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	extractPath := filepath.Join(root, "extract")
+	if err := Unzip(archivePath, extractPath); err != nil {
+		t.Fatalf("expected harmless ZIP root entry to be accepted: %v", err)
+	}
+	content, err := os.ReadFile(filepath.Join(extractPath, "app.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(content) != "spotify app" {
+		t.Fatalf("unexpected extracted content: %q", content)
+	}
+}
