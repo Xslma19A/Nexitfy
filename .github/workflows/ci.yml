@@ -73,6 +73,7 @@ jobs:
             "Marketplace/source/resources/install.ps1"
           )
           foreach ($file in $files) {
+            Write-Host "Parsing $file"
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile(
@@ -80,8 +81,10 @@ jobs:
               [ref]$tokens,
               [ref]$errors
             ) | Out-Null
+            foreach ($parseError in $errors) {
+              Write-Host ("{0}:{1}: {2}" -f $parseError.Extent.StartLineNumber, $parseError.Extent.StartColumnNumber, $parseError.Message)
+            }
             if ($errors.Count -gt 0) {
-              $errors | Format-List | Out-String | Write-Error
-              exit 1
+              throw "PowerShell parser found $($errors.Count) error(s) in $file."
             }
           }
