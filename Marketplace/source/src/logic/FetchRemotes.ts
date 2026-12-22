@@ -75,7 +75,7 @@ export function getNextPage(page: number, pageOfRepos: { page_count: number; tot
  * Return the manifest captured in the frozen catalog. Each manifest's branch
  * field has already been replaced with the exact commit SHA used for the snapshot.
  */
-function getRepoManifest(user: string, repo: string, _branch: string): Promise<Record<string, any>[]> {
+function getRepoManifest(user: string, repo: string, _branch: string): Promise<any[]> {
   const frozenRepository = frozenCatalog.repositories[`${user}/${repo}`.toLowerCase()];
   return Promise.resolve(frozenRepository?.manifests || []);
 }
@@ -100,7 +100,7 @@ export async function fetchExtensionManifest(contents_url: string, branch: strin
     const manifests = await getRepoManifest(user, repo, branch);
 
     // Manifest is initially parsed
-    const parsedManifests: CardItem[] = manifests.reduce<CardItem[]>((accum, manifest) => {
+    const parsedManifests: CardItem[] = manifests.reduce((accum, manifest) => {
       // Check if manifest object is designated for Extensions
       if (manifest?.name && manifest.description && manifest.main) {
         const selectedBranch = manifest.branch || branch;
@@ -162,8 +162,8 @@ export async function fetchThemeManifest(contents_url: string, branch: string, s
     const manifests = await getRepoManifest(user, repo, branch);
 
     // Manifest is initially parsed
-    // const parsedManifests: ThemeCardItem[] = manifests.reduce<CardItem[]>((accum, manifest) => {
-    const parsedManifests: CardItem[] = manifests.reduce<CardItem[]>((accum, manifest) => {
+    // const parsedManifests: ThemeCardItem[] = manifests.reduce((accum, manifest) => {
+    const parsedManifests: CardItem[] = manifests.reduce((accum, manifest) => {
       // Check if manifest object is designated for a Theme
       if (manifest?.name && manifest?.usercss && manifest?.description) {
         const selectedBranch = manifest.branch || branch;
@@ -226,7 +226,7 @@ export async function fetchAppManifest(contents_url: string, branch: string, sta
     const manifests = await getRepoManifest(user, repo, branch);
 
     // Manifest is initially parsed
-    const parsedManifests: CardItem[] = manifests.reduce<CardItem[]>((accum, manifest) => {
+    const parsedManifests: CardItem[] = manifests.reduce((accum, manifest) => {
       // Check if manifest object is designated for a Custom App
       if (manifest?.name && manifest.description && !manifest.main && !manifest.usercss) {
         const selectedBranch = manifest.branch || branch;
