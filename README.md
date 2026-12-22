@@ -11,12 +11,18 @@ Nexitfy is an independently maintained Spotify customization toolkit derived fro
 - [x] Import both upstream source trees into one monorepo layout.
 - [x] Repoint CLI release checks and Marketplace release/resource URLs to this repository.
 - [x] Rebrand installer paths and executable name to `nexitfy`.
-- [x] Add Nexitfy CI and Windows release packaging workflows.
-- [x] Run CI on GitHub; CLI build and Marketplace type-check/build pass.
-- [ ] Publish the first Nexitfy release after validating installer packaging.
-- [ ] Test installation and update flow on a clean Windows machine.
+- [x] Add Nexitfy CI, cross-platform build checks, and CodeQL analysis.
+- [x] Freeze the Marketplace catalog captured on December 22, 2026.
+- [x] Bundle repository manifests, current snippets, and the current blacklist into a local snapshot.
+- [x] Remove runtime GitHub topic searches, runtime manifest downloads, and automatic Marketplace release checks.
+- [x] Pin raw GitHub resource URLs to immutable commit SHAs where the manifest exposes a resolvable ref.
+- [ ] Review the external code/style URLs listed in `Marketplace/source/resources/frozen-catalog.json` under `external_code_resources`; these are still served by third-party hosts and may change independently.
+- [ ] Test the frozen Marketplace in a clean Spotify/Windows installation.
 
-A release is not considered ready until the GitHub Actions builds and clean-install tests pass.
+The frozen catalog currently contains 844 unique repositories and 1,099 manifests: 564 extension-topic repositories, 220 theme-topic repositories, and 66 app-topic repositories. It also contains 93 snippets and 35 blacklist entries. A repository can appear in more than one category.
+The snapshot records 150 external executable/style URLs in `external_code_resources`. These remain hosted by their original publishers and may still change independently. Nexitfy does not rehost these third-party files without licence review.
+
+New upstream topic entries will not appear automatically. A future Nexitfy source change can deliberately replace the snapshot. Third-party resources that could not be mapped to an immutable GitHub commit remain external and are listed explicitly in the snapshot.
 
 ## Build
 CLI (Go 1.26+):

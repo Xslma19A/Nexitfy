@@ -1,11 +1,10 @@
 import React from "react";
 import type { Option } from "react-dropdown";
 import { withTranslation } from "react-i18next";
-import semver from "semver";
 
 const Spicetify = window.Spicetify;
 
-import { ITEMS_PER_REQUEST, LATEST_RELEASE_URL, LOCALSTORAGE_KEYS, MANIFEST_FETCH_CONCURRENCY, MARKETPLACE_VERSION } from "../constants";
+import { ITEMS_PER_REQUEST, LOCALSTORAGE_KEYS, MANIFEST_FETCH_CONCURRENCY, MARKETPLACE_VERSION } from "../constants";
 import {
   fetchAppManifest,
   fetchCssSnippets,
@@ -441,27 +440,7 @@ class Grid extends React.Component<
   * If the cardList isn't loaded, it loads the cardList.
   */
   async componentDidMount() {
-    // Checks for new Marketplace updates
-    fetch(LATEST_RELEASE_URL)
-      .then((res) => res.json())
-      .then(
-        (result) => {
-          if (result.message) throw result;
-          this.setState({
-            version: result.name
-          });
-
-          try {
-            this.setState({ newUpdate: semver.gt(result.name, MARKETPLACE_VERSION) });
-          } catch (err) {
-            console.error(err);
-          }
-        },
-        (error) => {
-          console.error("Failed to check for updates", error);
-        }
-      );
-
+    // Marketplace catalog and manifests are frozen into the Nexitfy build.
     this.gridUpdateTabs = this.updateTabs.bind(this);
     this.gridUpdatePostsVisual = this.updatePostsVisual.bind(this);
 
