@@ -6,7 +6,7 @@ releases_uri="https://github.com/Xslma19A/Nexitfy/releases"
 if [ "$#" -gt 0 ]; then
     tag="$1"
 else
-    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "$releases_uri/latest" |
+    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest" |
         sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
 fi
 
