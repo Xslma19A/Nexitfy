@@ -44,10 +44,7 @@ export const MAX_TAGS = 4;
 
 export const SNIPPETS_PAGE_URL = "https://github.com/Xslma19A/Nexitfy/blob/main/Marketplace/source/resources/snippets.json";
 
-export const SNIPPETS_URL = "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/snippets.json";
 
-export const BLACKLIST_URL = "https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/blacklist.json";
 
 export const RELEASES_URL = "https://github.com/Xslma19A/Nexitfy/releases";
 
-export const LATEST_RELEASE_URL = "https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest";
