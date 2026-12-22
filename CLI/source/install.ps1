@@ -87,7 +87,179 @@ function Get-Spicetify {
     else {
       Write-Host -Object 'Fetching the latest Nexitfy version...' -NoNewline
       $latestRelease = Invoke-RestMethod -Uri 'https://api.github.com/repos/Xslma19A/Nexitfy/releases/latest'
-      $targetVersion = $latestRelease.tag_name -replace 'v', ''
+      if ($latestRelease.tag_name -notmatch '^v([0-9]+\\.[0-9]+\\.[0-9]+)
+    }
+    $archivePath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "nexitfy-$([guid]::NewGuid().ToString('N')).zip")
+    $checksumPath = "$archivePath.SHA256SUMS"
+  }
+  process {
+    Write-Host -Object "Downloading Nexitfy v$targetVersion..." -NoNewline
+    $assetName = "nexitfy-$targetVersion-windows-$architecture.zip"
+    $assetUri = "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/$assetName"
+    Invoke-WebRequest -Uri $assetUri -UseBasicParsing -OutFile $archivePath
+    Invoke-WebRequest -Uri "https://github.com/Xslma19A/Nexitfy/releases/download/v$targetVersion/SHA256SUMS" -UseBasicParsing -OutFile $checksumPath
+
+    $escapedAssetName = [regex]::Escape($assetName)
+    $checksumEntry = Get-Content -LiteralPath $checksumPath | Where-Object {
+      $_ -match "^\\s*([0-9a-fA-F]{64})\\s+\\*?$escapedAssetName\\s*$"
+    } | Select-Object -First 1
+    if (-not $checksumEntry) {
+      Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
+      throw "SHA256 checksum for $assetName was not found in the release."
+    }
+
+    $expectedHash = [regex]::Match($checksumEntry, '^\\s*([0-9a-fA-F]{64})').Groups[1].Value
+    $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
+    if (-not [string]::Equals($expectedHash, $actualHash, [StringComparison]::OrdinalIgnoreCase)) {
+      Remove-Item -LiteralPath $archivePath, $checksumPath -Force -ErrorAction SilentlyContinue
+      throw "SHA256 verification failed for $assetName. The archive will not be installed."
+    }
+    Remove-Item -LiteralPath $checksumPath -Force
+    Write-Success
+  }
+  end {
+    $archivePath
+  }
+}
+
+function Add-SpicetifyToPath {
+  [CmdletBinding()]
+  param ()
+  begin {
+    Write-Host -Object 'Making Nexitfy available in the PATH...' -NoNewline
+    $user = [EnvironmentVariableTarget]::User
+    $path = [Environment]::GetEnvironmentVariable('PATH', $user)
+  }
+  process {
+    $path = $path -replace "$([regex]::Escape($spicetifyOldFolderPath))\\*;*", ''
+    if ($path -notlike "*$spicetifyFolderPath*") {
+      $path = "$path;$spicetifyFolderPath"
+    }
+  }
+  end {
+    [Environment]::SetEnvironmentVariable('PATH', $path, $user)
+    if (($env:PATH -split ';') -notcontains $spicetifyFolderPath) {
+      $env:PATH = "$env:PATH;$spicetifyFolderPath"
+    }
+    Write-Success
+  }
+}
+
+function Install-Spicetify {
+  [CmdletBinding()]
+  param ()
+  begin {
+    Write-Host -Object 'Installing Nexitfy...'
+  }
+  process {
+    $archivePath = Get-Spicetify
+    Write-Host -Object 'Extracting Nexitfy...' -NoNewline
+    Expand-Archive -Path $archivePath -DestinationPath $spicetifyFolderPath -Force
+    Write-Success
+    Add-SpicetifyToPath
+  }
+  end {
+    Remove-Item -Path $archivePath -Force -ErrorAction 'SilentlyContinue'
+    Write-Host -Object 'Nexitfy was successfully installed!' -ForegroundColor 'Green'
+  }
+}
+#endregion Functions
+
+#region Main
+#region Checks
+if (-not (Test-PowerShellVersion)) {
+  Write-Unsuccess
+  Write-Warning -Message 'PowerShell 5.1 or higher is required to run this script'
+  Write-Warning -Message "You are running PowerShell $($PSVersionTable.PSVersion)"
+  Write-Host -Object 'PowerShell 5.1 install guide:'
+  Write-Host -Object 'https://learn.microsoft.com/skypeforbusiness/set-up-your-computer-for-windows-powershell/download-and-install-windows-powershell-5-1'
+  Write-Host -Object 'PowerShell 7 install guide:'
+  Write-Host -Object 'https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows'
+  Pause
+  exit
+}
+else {
+  Write-Success
+}
+if (-not (Test-Admin)) {
+  Write-Unsuccess
+  Write-Warning -Message "The script was run as administrator. This can result in problems with the installation process or unexpected behavior. Do not continue if you do not know what you are doing."
+  $Host.UI.RawUI.Flushinputbuffer()
+  $choices = [System.Management.Automation.Host.ChoiceDescription[]] @(
+    (New-Object System.Management.Automation.Host.ChoiceDescription '&Yes', 'Abort installation.'),
+    (New-Object System.Management.Automation.Host.ChoiceDescription '&No', 'Resume installation.')
+  )
+  $choice = $Host.UI.PromptForChoice('', 'Do you want to abort the installation process?', $choices, 0)
+  if ($choice -eq 0) {
+    Write-Host -Object 'Nexitfy installation aborted' -ForegroundColor 'Yellow'
+    Pause
+    exit
+  }
+}
+else {
+  Write-Success
+}
+#endregion Checks
+
+#region Spicetify
+$installedSpicetify = Join-Path -Path $spicetifyFolderPath -ChildPath 'nexitfy.exe'
+if (-not (Test-Path -LiteralPath $installedSpicetify -PathType Leaf)) {
+  $installedCommand = Get-Command -Name 'nexitfy' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($installedCommand) {
+    $installedSpicetify = $installedCommand.Source
+  }
+  else {
+    $installedSpicetify = $null
+  }
+}
+
+if ($installedSpicetify) {
+  $Host.UI.RawUI.Flushinputbuffer()
+  $choices = [System.Management.Automation.Host.ChoiceDescription[]] @(
+    (New-Object System.Management.Automation.Host.ChoiceDescription '&Yes', 'Run nexitfy update.'),
+    (New-Object System.Management.Automation.Host.ChoiceDescription '&No', 'Continue with installation.')
+  )
+  $choice = $Host.UI.PromptForChoice('', 'Nexitfy is already installed. Do you want to repair your installation?', $choices, 0)
+  if ($choice -eq 0) {
+    & $installedSpicetify update
+    if ($LASTEXITCODE -ne 0) {
+      throw "Nexitfy update failed with exit code $LASTEXITCODE."
+    }
+    return
+  }
+}
+
+Move-OldSpicetifyFolder
+Install-Spicetify
+Write-Host -Object "`nRun" -NoNewline
+Write-Host -Object ' nexitfy -h ' -NoNewline -ForegroundColor 'Cyan'
+Write-Host -Object 'to get started'
+#endregion Spicetify
+
+#region Marketplace
+$Host.UI.RawUI.Flushinputbuffer()
+$choices = [System.Management.Automation.Host.ChoiceDescription[]] @(
+    (New-Object System.Management.Automation.Host.ChoiceDescription "&Yes", "Install Nexitfy Marketplace."),
+    (New-Object System.Management.Automation.Host.ChoiceDescription "&No", "Do not install Nexitfy Marketplace.")
+)
+$choice = $Host.UI.PromptForChoice('', "`nDo you also want to install Nexitfy Marketplace? It will become available within the Spotify client, where you can easily install themes and extensions.", $choices, 0)
+if ($choice -eq 1) {
+  Write-Host -Object 'Nexitfy Marketplace installation aborted' -ForegroundColor 'Yellow'
+}
+else {
+  Write-Host -Object 'Starting the Nexitfy Marketplace installation script..'
+  $Parameters = @{
+    Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/install.ps1'
+    UseBasicParsing = $true
+  }
+  Invoke-WebRequest @Parameters | Invoke-Expression
+}
+#endregion Marketplace
+#endregion Main
+) {
+        throw 'GitHub returned an invalid Nexitfy release tag.'
+      }
+      $targetVersion = $Matches[1]
       Write-Success
     }
     $archivePath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "nexitfy.zip")
