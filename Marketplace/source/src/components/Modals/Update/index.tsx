@@ -15,7 +15,7 @@ async function fetchLatestReleaseInfo(): Promise<{
     return body && tag_name && !message
       ? {
           version: tag_name.replace("v", ""),
-          changelog: await getMarkdownHTML(body.match(/## What's Changed([\s\S]*?)(\r\n\r|\n\n##)/)[1], "spicetify", "marketplace")
+          changelog: await getMarkdownHTML(body.match(/## What's Changed([\s\S]*?)(\r\n\r|\n\n##)/)[1], "Xslma19A", "Nexitfy")
         }
       : null;
   } catch (error) {
