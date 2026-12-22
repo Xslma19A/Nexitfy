@@ -42,10 +42,10 @@ function Invoke-SpicetifyWithOutput {
     }
 }
 
-Write-Host -Object 'Setting up...' -ForegroundColor 'Cyan'
+Write-Host -Object 'Setting up Nexitfy Marketplace...' -ForegroundColor 'Cyan'
 
 if (-not (Get-Command -Name 'nexitfy' -ErrorAction 'SilentlyContinue')) {
-    Write-Host -Object 'Spicetify not found.' -ForegroundColor 'Yellow'
+    Write-Host -Object 'Nexitfy CLI not found.' -ForegroundColor 'Yellow'
     Write-Host -Object 'Installing it for you...' -ForegroundColor 'Cyan'
     $Parameters = @{
         Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/CLI/source/install.ps1'
@@ -57,13 +57,13 @@ if (-not (Get-Command -Name 'nexitfy' -ErrorAction 'SilentlyContinue')) {
 try {
     $result = Invoke-SpicetifyWithOutput "path" "userdata"
     if ($result.ExitCode -ne 0) {
-        Write-Host -Object "Error from Spicetify:" -ForegroundColor 'Red'
+        Write-Host -Object "Error from Nexitfy:" -ForegroundColor 'Red'
         Write-Host -Object $result.Output -ForegroundColor 'Red'
         return
     }
     $spiceUserDataPath = $result.Output
 } catch {
-    Write-Host -Object "Error running Spicetify:" -ForegroundColor 'Red'
+    Write-Host -Object "Error running Nexitfy:" -ForegroundColor 'Red'
     Write-Host -Object $_.Exception.Message.Trim() -ForegroundColor 'Red'
     return
 }
@@ -85,7 +85,7 @@ Write-Host -Object 'Removing and creating Marketplace folders...' -ForegroundCol
 try {
     $result = Invoke-SpicetifyWithOutput "path" "userdata"
     if ($result.ExitCode -ne 0) {
-        Write-Host -Object "Error: Failed to get Spicetify path. Details:" -ForegroundColor 'Red'
+        Write-Host -Object "Error: Failed to get Nexitfy path. Details:" -ForegroundColor 'Red'
         Write-Host -Object $result.Output -ForegroundColor 'Red'
         return
     }
@@ -120,7 +120,7 @@ Invoke-Spicetify "config" "inject_css" "1" "replace_colors" "1"
 
 Write-Host -Object 'Downloading placeholder theme...' -ForegroundColor 'Cyan'
 $Parameters = @{
-  Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/resources/color.ini'
+  Uri             = 'https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/color.ini'
   UseBasicParsing = $true
   OutFile         = "$marketThemePath\color.ini"
 }
@@ -135,7 +135,7 @@ if ($isThemeInstalled -and ($currentTheme -ne 'marketplace')) {
         ('&Yes', '&No'),
         0
     )
-    if ($choice = 1) { $setTheme = $false }
+    if ($choice -eq 1) { $setTheme = $false }
 }
 if ($setTheme) {
     Invoke-Spicetify "config" "current_theme" "marketplace"
