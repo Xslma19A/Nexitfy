@@ -81,7 +81,7 @@ fi
 # download uri
 releases_uri=https://github.com/Xslma19A/Nexitfy/releases
 if [ -z "$tag" ]; then
-    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "$releases_uri/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' | head -n 1)
+    tag=$(curl --fail --silent --show-error --location -H 'Accept: application/vnd.github+json' "$releases_uri/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
 fi
 
 tag=${tag#v}
@@ -134,7 +134,7 @@ if [ "$(printf '%s' "$actual_sum" | tr 'A-F' 'a-f')" != "$(printf '%s' "$expecte
     exit 1
 fi
 
-if tar -tzf "$tar" | grep -E '(^/|(^|/)\\.\\.(/|$))' >/dev/null; then
+if tar -tzf "$tar" | grep -E '(^/|(^|/)\.\.(/|$))' >/dev/null; then
     rm -f "$tar" "$checksum_file"
     log "Archive contains an unsafe path; refusing to extract" >&2
     exit 1
