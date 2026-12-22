@@ -2,16 +2,16 @@
 
 <p>
   <a href="https://github.com/Xslma19A/Nexitfy/releases/latest">
-    <img src="https://img.shields.io/github/v/release/spicetify/marketplace?include_prereleases">
+    <img src="https://img.shields.io/github/v/release/Xslma19A/Nexitfy?include_prereleases">
   </a>
   <a href="https://github.com/Xslma19A/Nexitfy/releases">
-    <img src="https://img.shields.io/github/downloads/spicetify/marketplace/total.svg">
+    <img src="https://img.shields.io/github/downloads/Xslma19A/Nexitfy/total.svg">
   </a>
-  <a href="https://github.com/spicetify/marketplace/issues?q=is%3Aissue+is%3Aclosed">
-    <img src="https://img.shields.io/github/issues-closed/spicetify/marketplace">
+  <a href="https://github.com/Xslma19A/Nexitfy/issues?q=is%3Aissue+is%3Aclosed">
+    <img src="https://img.shields.io/github/issues-closed/Xslma19A/Nexitfy">
   </a>
-  <a href="https://github.com/spicetify/marketplace/commits/main">
-    <img src="https://img.shields.io/github/commit-activity/m/spicetify/marketplace">
+  <a href="https://github.com/Xslma19A/Nexitfy/commits/main">
+    <img src="https://img.shields.io/github/commit-activity/m/Xslma19A/Nexitfy">
   </a>
 </p>
 
