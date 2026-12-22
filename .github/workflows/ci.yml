@@ -14,7 +14,7 @@ jobs:
         working-directory: CLI/source
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: CLI/source/go.mod
           cache-dependency-path: CLI/source/go.sum
