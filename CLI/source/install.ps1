@@ -224,6 +224,10 @@ function Install-Spicetify {
         try {
           Move-Item -LiteralPath $newCssPath -Destination (Join-Path $spicetifyFolderPath 'css-map.json') -Force
         } catch {
+          Remove-Item -LiteralPath (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force -ErrorAction SilentlyContinue
+          if (Test-Path -LiteralPath $oldExePath) {
+            Move-Item -LiteralPath $oldExePath -Destination (Join-Path $spicetifyFolderPath 'nexitfy.exe') -Force
+          }
           if (Test-Path -LiteralPath $oldCssPath) {
             Move-Item -LiteralPath $oldCssPath -Destination (Join-Path $spicetifyFolderPath 'css-map.json') -Force
           }
