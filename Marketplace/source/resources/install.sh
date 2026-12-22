@@ -21,7 +21,7 @@ tag=${tag#v}
 echo "FETCHING Version $tag"
 
 download_uri=$releases_uri/download/v$tag/marketplace.zip
-    default_color_uri="https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/resources/color.ini"
+    default_color_uri="https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/resources/color.ini"
 
 SPICETIFY_CONFIG_DIR="$SPICETIFY_CONFIG"
 if [ -z "$SPICETIFY_CONFIG_DIR" ]; then
@@ -45,14 +45,14 @@ unzip -q -d "$INSTALL_DIR/spicetify-nexitfy-marketplace-tmp" -o "$TAR_FILE"
 
 cd "$INSTALL_DIR/spicetify-nexitfy-marketplace-tmp"
 echo "COPYING"
-rm -rf "$INSTALL_DIR/marketplace/" "$INSTALL_DIR/marketplace/"
+rm -rf "$INSTALL_DIR/marketplace/"
 mv "$INSTALL_DIR/spicetify-nexitfy-marketplace-tmp/marketplace-dist" "$INSTALL_DIR/marketplace"
 
 echo "INSTALLING"
 cd "$INSTALL_DIR/marketplace"
 
 # Remove old custom app name if exists
-nexitfy config custom_apps spicetify-spicetify-nexitfy-marketplace-
+nexitfy config custom_apps spicetify-nexitfy-marketplace-
 
 # Color injection fix
 nexitfy config inject_css 1
