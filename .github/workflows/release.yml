@@ -13,6 +13,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: nexitfy-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -104,7 +108,7 @@ jobs:
           rm -rf release-assets/marketplace-dist
           (cd release-assets && sha256sum *.zip *.tar.gz > "$GITHUB_WORKSPACE/SHA256SUMS")
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.release-version.outputs.tag_name }}
           target_commitish: main
@@ -112,3 +116,4 @@ jobs:
             release-assets/*.zip
             release-assets/*.tar.gz
             SHA256SUMS
+          fail_on_unmatched_files: true
