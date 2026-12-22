@@ -409,7 +409,7 @@ export const fetchCssSnippets = async (hideInstalled = false) => {
     if (snip.preview) {
       snip.imageURL = snip.preview.startsWith("http")
         ? snip.preview
-        : `https://raw.githubusercontent.com/spicetify/spicetify-marketplace/main/${snip.preview}`;
+        : `https://raw.githubusercontent.com/Xslma19A/Nexitfy/main/Marketplace/source/${snip.preview}`;
       snip.preview = undefined;
     }
 
